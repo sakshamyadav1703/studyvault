@@ -3,6 +3,7 @@ import cors from 'cors'
 import dotenv from 'dotenv'
 import { pool } from './db'
 import authRoutes from './routes/auth' 
+import folderRoutes from './routes/folders' 
 
 dotenv.config()
 
@@ -23,7 +24,8 @@ app.get('/health/db', async (_req, res) => {
     res.status(500).json({ status: 'error', message: 'Database connection failed' })
   }
 })
-app.use('/api/auth', authRoutes)         
+app.use('/api/auth', authRoutes)  
+app.use('/api/folders', folderRoutes)       
 
 const PORT = process.env.PORT || 4000
 app.listen(PORT, () => {
