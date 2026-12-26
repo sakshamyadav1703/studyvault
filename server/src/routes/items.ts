@@ -10,7 +10,7 @@ router.use(requireAuth)
 const title = z.string().trim().min(1).max(150)
 const description = z.string().trim().max(500)
 const content = z.string().max(20000)
-const linkUrl = z.url({ protocol: /^https?$/ }) // sirf http/https links
+const linkUrl = z.url({ protocol: /^https?$/ })
 const visibility = z.enum(['private', 'public'])
 
 const base = {
@@ -19,7 +19,6 @@ const base = {
   description: description.optional(),
   visibility: visibility.default('private'),
 }
-// type ke hisaab se alag rules: note ko content chahiye, link ko URL
 const createSchema = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('note'), content }),
   z.object({ ...base, type: z.literal('link'), linkUrl }),
@@ -41,18 +40,29 @@ const idSchema = z.uuid()
 const COLUMNS = `id, folder_id, type, title, description, content, link_url,
   visibility, star_count, created_at`
 
-router.delete('/:id', async (req, res) => {
-  const id = idSchema.safeParse(req.params.id)
-  if (!id.success) return res.status(400).json({ message: 'Invalid id' })
+router.post('/', async (req, res) => {
+  const body = createSchema.safeParse(req.body)
+  if (!body.success) return res.status(400).json({ message: 'Invalid input' })
+  const item = body.data
 
   const result = await pool.query(
-    'DELETE FROM items WHERE id = $1 AND owner_id = $2 RETURNING type, file_url',
-    [id.data, res.locals.userId],
+    `INSERT INTO items (owner_id, folder_id, type, title, description, content, link_url, visibility)
+     SELECT $1::uuid, $2::uuid, $3::text, $4::text, $5::text, $6::text, $7::text, $8::text
+     WHERE EXISTS (SELECT 1 FROM folders WHERE id = $2::uuid AND owner_id = $1::uuid)
+     RETURNING ${COLUMNS}`,
+    [
+      res.locals.userId,
+      item.folderId,
+      item.type,
+      item.title,
+      item.description ?? null,
+      item.type === 'note' ? item.content : null,
+      item.type === 'link' ? item.linkUrl : null,
+      item.visibility,
+    ],
   )
-  const item = result.rows[0]
-  if (!item) return res.status(404).json({ message: 'Item not found' })
-  if (item.type === 'file') await deleteFile(item.file_url)
-  res.status(204).end()
+  if (!result.rows[0]) return res.status(404).json({ message: 'Folder not found' })
+  res.status(201).json({ item: result.rows[0] })
 })
 
 router.get('/', async (req, res) => {
@@ -83,7 +93,7 @@ router.patch('/:id', async (req, res) => {
        content = CASE WHEN type = 'note' THEN COALESCE($3::text, content) END,
        link_url = CASE WHEN type = 'link' THEN COALESCE($4::text, link_url) END,
        visibility = COALESCE($5::text, visibility)
-     WHERE id = $6 AND owner_id = $7 AND type IN ('note', 'link')
+     WHERE id = $6 AND owner_id = $7
      RETURNING ${COLUMNS}`,
     [
       changes.title ?? null,
@@ -103,12 +113,55 @@ router.delete('/:id', async (req, res) => {
   const id = idSchema.safeParse(req.params.id)
   if (!id.success) return res.status(400).json({ message: 'Invalid id' })
 
-  const result = await pool.query('DELETE FROM items WHERE id = $1 AND owner_id = $2', [
-    id.data,
-    res.locals.userId,
-  ])
-  if (!result.rowCount) return res.status(404).json({ message: 'Item not found' })
+  const result = await pool.query(
+    'DELETE FROM items WHERE id = $1 AND owner_id = $2 RETURNING type, file_url',
+    [id.data, res.locals.userId],
+  )
+  const item = result.rows[0]
+  if (!item) return res.status(404).json({ message: 'Item not found' })
+  if (item.type === 'file') await deleteFile(item.file_url)
   res.status(204).end()
+})
+
+// Star lagana: ek user, ek item, ek hi star
+router.put('/:id/star', async (req, res) => {
+  const id = idSchema.safeParse(req.params.id)
+  if (!id.success) return res.status(400).json({ message: 'Invalid id' })
+
+  const result = await pool.query(
+    `WITH target AS (
+       SELECT id FROM items WHERE id = $1 AND (visibility = 'public' OR owner_id = $2)
+     ), added AS (
+       INSERT INTO stars (user_id, item_id) SELECT $2, id FROM target
+       ON CONFLICT DO NOTHING
+       RETURNING item_id
+     )
+     UPDATE items SET star_count = star_count + (SELECT count(*) FROM added)
+     WHERE id IN (SELECT id FROM target)
+     RETURNING star_count`,
+    [id.data, res.locals.userId],
+  )
+  if (!result.rows[0]) return res.status(404).json({ message: 'Item not found' })
+  res.json({ starred: true, starCount: result.rows[0].star_count })
+})
+
+// Star hatana
+router.delete('/:id/star', async (req, res) => {
+  const id = idSchema.safeParse(req.params.id)
+  if (!id.success) return res.status(400).json({ message: 'Invalid id' })
+
+  const result = await pool.query(
+    `WITH removed AS (
+       DELETE FROM stars WHERE item_id = $1 AND user_id = $2 RETURNING item_id
+     )
+     UPDATE items SET star_count = star_count - (SELECT count(*) FROM removed)
+     WHERE id = $1
+       AND (visibility = 'public' OR owner_id = $2 OR EXISTS (SELECT 1 FROM removed))
+     RETURNING star_count`,
+    [id.data, res.locals.userId],
+  )
+  if (!result.rows[0]) return res.status(404).json({ message: 'Item not found' })
+  res.json({ starred: false, starCount: result.rows[0].star_count })
 })
 
 export default router

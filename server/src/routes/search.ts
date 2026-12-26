@@ -1,0 +1,35 @@
+import { Router } from 'express'
+import { z } from 'zod'
+import { pool } from '../db'
+
+const router = Router()
+
+const searchSchema = z.object({
+  q: z.string().trim().max(100).default(''),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+})
+
+router.get('/', async (req, res) => {
+  const query = searchSchema.safeParse(req.query)
+  if (!query.success) return res.status(400).json({ message: 'Invalid query' })
+  const { q, page, limit } = query.data
+  const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%` // aadhe shabd se bhi match
+
+  const result = await pool.query(
+    `SELECT i.id, i.type, i.title, i.description, i.content, i.link_url,
+            i.star_count, i.created_at, u.name AS owner_name
+     FROM items i
+     JOIN users u ON u.id = i.owner_id
+     WHERE i.visibility = 'public'
+       AND ($1 = ''
+            OR i.title ILIKE $2
+            OR i.search @@ websearch_to_tsquery('english', $1))
+     ORDER BY i.star_count DESC, i.created_at DESC, i.id
+     LIMIT $3 OFFSET $4`,
+    [q, pattern, limit, (page - 1) * limit],
+  )
+  res.json({ items: result.rows, page, limit })
+})
+
+export default router

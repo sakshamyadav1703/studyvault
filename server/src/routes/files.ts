@@ -3,11 +3,11 @@ import { Router } from 'express'
 import multer from 'multer'
 import { z } from 'zod'
 import { pool } from '../db'
-import { requireAuth } from '../middleware/auth'
+import { requireAuth ,optionalAuth  } from '../middleware/auth'
 import { uploadFile, deleteFile, downloadUrl } from '../lib/cloudinary'
 
 const router = Router()
-router.use(requireAuth)
+
 
 // multer file ko memory mein leta hai, max 10 MB
 const upload = multer({
@@ -30,7 +30,7 @@ function detectType(b: Buffer) {
   return null
 }
 
-router.post('/', (req, res, next) => {
+router.post('/', requireAuth,(req, res, next) => {
   upload(req, res, (err) => {
     if (err) return res.status(400).json({ message: 'Upload failed (max 10 MB, one file)' })
     next()
@@ -66,7 +66,7 @@ router.post('/', (req, res, next) => {
 })
 
 // Download link: apni file, ya kisi ki public file
-router.get('/:id', async (req, res) => {
+router.get('/:id',  optionalAuth,async (req, res) => {
   const id = z.uuid().safeParse(req.params.id)
   if (!id.success) return res.status(400).json({ message: 'Invalid id' })
 
@@ -74,7 +74,7 @@ router.get('/:id', async (req, res) => {
     `UPDATE items SET download_count = download_count + 1
      WHERE id = $1 AND type = 'file' AND (owner_id = $2 OR visibility = 'public')
      RETURNING file_url`,
-    [id.data, res.locals.userId],
+    [id.data, res.locals.userId?? null],
   )
   if (!result.rows[0]) return res.status(404).json({ message: 'File not found' })
   res.json({ url: downloadUrl(result.rows[0].file_url) })

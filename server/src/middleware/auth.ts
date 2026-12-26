@@ -13,3 +13,8 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
     res.status(401).json({ message: 'Invalid or expired token' })
   }
 }
+
+export function optionalAuth(req: Request, res: Response, next: NextFunction) {
+  if (!req.headers.authorization) return next()
+  requireAuth(req, res, next)
+}
