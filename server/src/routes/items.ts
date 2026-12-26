@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { pool } from '../db'
 import { requireAuth } from '../middleware/auth'
+import { deleteFile } from '../lib/cloudinary'
 
 const router = Router()
 router.use(requireAuth)
@@ -40,29 +41,18 @@ const idSchema = z.uuid()
 const COLUMNS = `id, folder_id, type, title, description, content, link_url,
   visibility, star_count, created_at`
 
-router.post('/', async (req, res) => {
-  const body = createSchema.safeParse(req.body)
-  if (!body.success) return res.status(400).json({ message: 'Invalid input' })
-  const item = body.data
+router.delete('/:id', async (req, res) => {
+  const id = idSchema.safeParse(req.params.id)
+  if (!id.success) return res.status(400).json({ message: 'Invalid id' })
 
   const result = await pool.query(
-    `INSERT INTO items (owner_id, folder_id, type, title, description, content, link_url, visibility)
-     SELECT $1::uuid, $2::uuid, $3::text, $4::text, $5::text, $6::text, $7::text, $8::text
-     WHERE EXISTS (SELECT 1 FROM folders WHERE id = $2::uuid AND owner_id = $1::uuid)
-     RETURNING ${COLUMNS}`,
-    [
-      res.locals.userId,
-      item.folderId,
-      item.type,
-      item.title,
-      item.description ?? null,
-      item.type === 'note' ? item.content : null,
-      item.type === 'link' ? item.linkUrl : null,
-      item.visibility,
-    ],
+    'DELETE FROM items WHERE id = $1 AND owner_id = $2 RETURNING type, file_url',
+    [id.data, res.locals.userId],
   )
-  if (!result.rows[0]) return res.status(404).json({ message: 'Folder not found' })
-  res.status(201).json({ item: result.rows[0] })
+  const item = result.rows[0]
+  if (!item) return res.status(404).json({ message: 'Item not found' })
+  if (item.type === 'file') await deleteFile(item.file_url)
+  res.status(204).end()
 })
 
 router.get('/', async (req, res) => {

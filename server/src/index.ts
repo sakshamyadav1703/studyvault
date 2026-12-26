@@ -5,6 +5,7 @@ import { pool } from './db'
 import authRoutes from './routes/auth' 
 import folderRoutes from './routes/folders' 
 import itemRoutes from './routes/items'
+import fileRoutes from './routes/files'
 
 dotenv.config()
 
@@ -28,6 +29,7 @@ app.get('/health/db', async (_req, res) => {
 app.use('/api/auth', authRoutes)  
 app.use('/api/folders', folderRoutes)     
 app.use('/api/items', itemRoutes)   
+app.use('/api/files', fileRoutes)
 
 const PORT = process.env.PORT || 4000
 app.listen(PORT, () => {
