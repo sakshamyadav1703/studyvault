@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { pool } from '../db'
 import { requireAuth } from '../middleware/auth'
+import { deleteFile } from '../lib/cloudinary'
 
 const router = Router()
 router.use(requireAuth) // is file ke saare routes par login zaroori
@@ -79,11 +80,25 @@ router.delete('/:id', async (req, res) => {
   const id = idSchema.safeParse(req.params.id)
   if (!id.success) return res.status(400).json({ message: 'Invalid id' })
 
+  // is folder aur saare andar wale folders ki files pehle note karo
+  const files = await pool.query(
+    `WITH RECURSIVE tree AS (
+       SELECT id FROM folders WHERE id = $1 AND owner_id = $2
+       UNION ALL
+       SELECT f.id FROM folders f JOIN tree t ON f.parent_id = t.id
+     )
+     SELECT file_url FROM items
+     WHERE type = 'file' AND folder_id IN (SELECT id FROM tree)`,
+    [id.data, res.locals.userId],
+  )
+
   const result = await pool.query('DELETE FROM folders WHERE id = $1 AND owner_id = $2', [
     id.data,
     res.locals.userId,
   ])
   if (!result.rowCount) return res.status(404).json({ message: 'Folder not found' })
+  // database ke baad Cloudinary se bhi hatao
+  await Promise.allSettled(files.rows.map((f) => deleteFile(f.file_url)))
   res.status(204).end()
 })
 

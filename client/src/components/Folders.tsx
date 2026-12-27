@@ -5,17 +5,17 @@ import { Link } from "react-router-dom";
 
 type Folder = { id: string; name: string };
 
-export default function Folders() {
+export default function Folders({ parentId }: { parentId?: string }) {
   const [folders, setFolders] = useState<Folder[]>([]);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
 
   // Page khulte hi folders lao
   useEffect(() => {
-    api("/folders")
+    api(`/folders?limit=50${parentId ? `&parentId=${parentId}` : ""}`)
       .then((data) => setFolders(data.folders ?? data))
       .catch((err) => setError(err.message));
-  }, []);
+  }, [parentId]);
 
   async function createFolder(e: FormEvent) {
     e.preventDefault();
@@ -24,7 +24,7 @@ export default function Folders() {
     try {
       const data = await api("/folders", {
         method: "POST",
-        body: JSON.stringify({ name: name.trim() }),
+        body: JSON.stringify({ name: name.trim(), parentId }),
       });
       setFolders((prev) => [data.folder ?? data, ...prev]);
       setName("");

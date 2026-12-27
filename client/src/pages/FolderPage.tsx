@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
+import Folders from "../components/Folders";
 import UploadFile from "../components/UploadFile";
 
 
@@ -19,6 +20,13 @@ const empty = { type: "note", title: "", value: "", visibility: "private" };
 
 export default function FolderPage() {
   const { id } = useParams();
+  // id badalte hi poora page fresh banega
+  return <FolderView key={id} />;
+}
+
+function FolderView() {
+  const navigate = useNavigate();
+  const { id } = useParams();
   const { state } = useLocation();
   const [items, setItems] = useState<Item[]>([]);
   const [form, setForm] = useState(empty);
@@ -29,7 +37,7 @@ export default function FolderPage() {
     api(`/items?folderId=${id}&limit=50`)
       .then((data) => setItems(data.items))
       .catch((err) => setError(err.message));
-  }, [id]);
+  }, [id, refresh]);
 
   async function download(itemId: string) {
   try {
@@ -75,11 +83,17 @@ export default function FolderPage() {
 
   return (
     <div className="mx-auto max-w-xl p-6">
-      <Link to="/" className="text-blue-600">← Back</Link>
+      <div className="flex gap-4">
+        <button onClick={() => navigate(-1)} className="text-blue-600">← Back</button>
+        <Link to="/" className="text-blue-600">Home</Link>
+      </div>
       <h1 className="my-3 text-2xl font-bold">📁 {state?.name ?? "Folder"}</h1>
 
+      <Folders parentId={id} />
+
+      <UploadFile folderId={id!} onUploaded={() => setRefresh((n) => n + 1)} />
+
       <form onSubmit={addItem} className="flex flex-col gap-2">
-        <UploadFile folderId={id!} onUploaded={() => setRefresh((n) => n + 1)} />
         <select value={form.type} className="rounded border p-2"
           onChange={(e) => setForm({ ...form, type: e.target.value, value: "" })}>
           <option value="note">Note</option>

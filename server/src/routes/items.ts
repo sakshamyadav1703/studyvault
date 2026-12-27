@@ -81,6 +81,26 @@ router.get('/', async (req, res) => {
   res.json({ items: result.rows, page, limit })
 })
 
+// MY LIBRARY: sirf apne items (private + public) mein search
+router.get('/mine', async (req, res) => {
+  const query = z.object({ q: z.string().trim().max(100).default('') }).safeParse(req.query)
+  if (!query.success) return res.status(400).json({ message: 'Invalid query' })
+  const pattern = `%${query.data.q.replace(/[\\%_]/g, '\\$&')}%`
+
+  const result = await pool.query(
+    `SELECT i.id, i.type, i.title, i.content, i.link_url, i.visibility,
+            i.folder_id, f.name AS folder_name
+     FROM items i
+     JOIN folders f ON f.id = i.folder_id
+     WHERE i.owner_id = $1
+       AND (i.title ILIKE $2 OR i.description ILIKE $2 OR i.content ILIKE $2 OR f.name ILIKE $2)
+     ORDER BY i.created_at DESC, i.id
+     LIMIT 50`,
+    [res.locals.userId, pattern],
+  )
+  res.json({ items: result.rows })
+})
+
 router.patch('/:id', async (req, res) => {
   const id = idSchema.safeParse(req.params.id)
   const body = updateSchema.safeParse(req.body)
