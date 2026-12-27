@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { api } from "../lib/api";
+import { Link } from "react-router-dom";
 
-type Folder = { id: number; name: string };
+type Folder = { id: string; name: string };
 
 export default function Folders() {
   const [folders, setFolders] = useState<Folder[]>([]);
@@ -32,7 +33,7 @@ export default function Folders() {
     }
   }
 
-  async function deleteFolder(id: number) {
+  async function deleteFolder(id: string) {
     if (!window.confirm("Folder delete karein?")) return;
     setError("");
     try {
@@ -60,7 +61,7 @@ export default function Folders() {
       <ul className="mt-4 space-y-2">
         {folders.map((f) => (
           <li key={f.id} className="flex justify-between rounded border p-3">
-            <span>📁 {f.name}</span>
+           <Link to={`/folders/${f.id}`} state={{ name: f.name }}>📁 {f.name}</Link>
             <button onClick={() => deleteFolder(f.id)} className="text-red-600">
               Delete
             </button>

@@ -4,6 +4,7 @@ import { pool } from '../db'
 import { requireAuth } from '../middleware/auth'
 import { deleteFile } from '../lib/cloudinary'
 
+
 const router = Router()
 router.use(requireAuth)
 
@@ -165,3 +166,4 @@ router.delete('/:id/star', async (req, res) => {
 })
 
 export default router
+

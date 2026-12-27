@@ -4,6 +4,8 @@ import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AuthPage from "./pages/AuthPage";
 import Dashboard from "./pages/Dashboard";
+import FolderPage from "./pages/FolderPage";
+
 
 export default function App() {
   return (
@@ -13,6 +15,7 @@ export default function App() {
           <Route path="/login" element={<AuthPage key="login" mode="login" />} />
           <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
           <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/folders/:id" element={<ProtectedRoute><FolderPage /></ProtectedRoute>} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
