@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
+import Preview from "../components/Preview";
 
 type Item = {
   id: string;
@@ -65,6 +66,7 @@ export default function Library() {
               <a href={i.link_url ?? "#"} target="_blank" rel="noreferrer"
                 className="break-all text-blue-600">{i.link_url}</a>
             )}
+            {i.type === "file" && <Preview id={i.id} title={i.title} />}
             {i.type === "file" && (
               <button onClick={() => download(i.id)} className="text-blue-600">⬇ Download</button>
             )}

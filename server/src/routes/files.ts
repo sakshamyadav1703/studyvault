@@ -80,4 +80,26 @@ router.get('/:id',  optionalAuth,async (req, res) => {
   res.json({ url: downloadUrl(result.rows[0].file_url) })
 })
 
+// Preview: file server se hokar aati hai, taaki browser mein khul sake
+router.get('/:id/view', optionalAuth, async (req, res) => {
+  const id = z.uuid().safeParse(req.params.id)
+  if (!id.success) return res.status(400).json({ message: 'Invalid id' })
+
+  const result = await pool.query(
+    `SELECT file_url FROM items
+     WHERE id = $1 AND type = 'file' AND (owner_id = $2 OR visibility = 'public')`,
+    [id.data, res.locals.userId ?? null],
+  )
+  if (!result.rows[0]) return res.status(404).json({ message: 'File not found' })
+
+  const publicId: string = result.rows[0].file_url
+  const file = await fetch(downloadUrl(publicId))
+  if (!file.ok) return res.status(502).json({ message: 'Could not load file' })
+
+  const types: Record<string, string> = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg' }
+  res.type(types[publicId.split('.').pop()!] ?? 'application/octet-stream')
+  res.set('Cache-Control', 'private, no-store')
+  res.send(Buffer.from(await file.arrayBuffer()))
+})
+
 export default router

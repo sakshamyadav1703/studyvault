@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
+import Preview from "../components/Preview";
 import Folders from "../components/Folders";
 import UploadFile from "../components/UploadFile";
 
@@ -93,7 +94,8 @@ function FolderView() {
 
       <UploadFile folderId={id!} onUploaded={() => setRefresh((n) => n + 1)} />
 
-      <form onSubmit={addItem} className="flex flex-col gap-2">
+      <form onSubmit={addItem} className="mt-4 flex flex-col gap-2 rounded border p-3">
+        <b>Note ya Link add karo</b>
         <select value={form.type} className="rounded border p-2"
           onChange={(e) => setForm({ ...form, type: e.target.value, value: "" })}>
           <option value="note">Note</option>
@@ -133,6 +135,7 @@ function FolderView() {
               <a href={i.link_url ?? "#"} target="_blank" rel="noreferrer"
                 className="break-all text-blue-600">{i.link_url}</a>
             )}
+            {i.type === "file" && <Preview id={i.id} title={i.title} />}
             {i.type === "file" && (
   <button onClick={() => download(i.id)} className="text-blue-600">⬇ Download</button>
 )}
