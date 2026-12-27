@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { api } from "../lib/api";
+import UploadFile from "../components/UploadFile";
+
+
 
 type Item = {
   id: string;
@@ -20,12 +23,22 @@ export default function FolderPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [form, setForm] = useState(empty);
   const [error, setError] = useState("");
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
     api(`/items?folderId=${id}&limit=50`)
       .then((data) => setItems(data.items))
       .catch((err) => setError(err.message));
   }, [id]);
+
+  async function download(itemId: string) {
+  try {
+    const data = await api(`/files/${itemId}`);
+    window.location.assign(data.url);
+  } catch (err) {
+    setError((err as Error).message);
+  }
+}
 
   async function addItem(e: FormEvent) {
     e.preventDefault();
@@ -66,6 +79,7 @@ export default function FolderPage() {
       <h1 className="my-3 text-2xl font-bold">📁 {state?.name ?? "Folder"}</h1>
 
       <form onSubmit={addItem} className="flex flex-col gap-2">
+        <UploadFile folderId={id!} onUploaded={() => setRefresh((n) => n + 1)} />
         <select value={form.type} className="rounded border p-2"
           onChange={(e) => setForm({ ...form, type: e.target.value, value: "" })}>
           <option value="note">Note</option>
@@ -105,6 +119,9 @@ export default function FolderPage() {
               <a href={i.link_url ?? "#"} target="_blank" rel="noreferrer"
                 className="break-all text-blue-600">{i.link_url}</a>
             )}
+            {i.type === "file" && (
+  <button onClick={() => download(i.id)} className="text-blue-600">⬇ Download</button>
+)}
           </li>
         ))}
       </ul>
