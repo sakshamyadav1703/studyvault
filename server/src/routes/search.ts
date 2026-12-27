@@ -24,6 +24,14 @@ router.get('/', async (req, res) => {
      WHERE i.visibility = 'public'
        AND ($1 = ''
             OR i.title ILIKE $2
+            OR EXISTS (
+              WITH RECURSIVE up AS (
+                SELECT id, parent_id, name FROM folders WHERE id = i.folder_id
+                UNION ALL
+                SELECT f.id, f.parent_id, f.name FROM folders f JOIN up ON f.id = up.parent_id
+              )
+              SELECT 1 FROM up WHERE up.name ILIKE $2
+            )
             OR i.search @@ websearch_to_tsquery('english', $1))
      ORDER BY i.star_count DESC, i.created_at DESC, i.id
      LIMIT $3 OFFSET $4`,

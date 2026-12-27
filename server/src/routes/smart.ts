@@ -1,0 +1,78 @@
+import { Router } from 'express'
+import { z } from 'zod'
+import { pool } from '../db'
+import { requireAuth } from '../middleware/auth'
+import { embed } from '../lib/embed'
+
+const router = Router()
+router.use(requireAuth)
+
+// har item ke saath uska poora folder path, jaise "sem 5 / dbms / unit 1"
+const DOCS = `WITH RECURSIVE paths AS (
+    SELECT id, name::text AS path FROM folders WHERE owner_id = $1 AND parent_id IS NULL
+    UNION ALL
+    SELECT f.id, p.path || ' / ' || f.name FROM folders f JOIN paths p ON f.parent_id = p.id
+  ), docs AS (
+    SELECT i.id, i.type, i.title, i.content, i.link_url, i.visibility, i.folder_id,
+           p.path AS folder_name, i.created_at,
+           'title: ' || i.title || ' | text: ' ||
+           left(concat_ws(' ', p.path, i.description, i.content), 6000) AS doc
+    FROM items i JOIN paths p ON p.id = i.folder_id
+    WHERE i.owner_id = $1
+  )`
+const COLS = 'd.id, d.type, d.title, d.content, d.link_url, d.visibility, d.folder_id, d.folder_name'
+
+router.get('/', async (req, res) => {
+  const query = z
+    .object({ q: z.string().trim().max(100).default(''), mode: z.enum(['text', 'ai']).default('text') })
+    .safeParse(req.query)
+  if (!query.success) return res.status(400).json({ message: 'Invalid query' })
+  const { q, mode } = query.data
+  const userId = res.locals.userId
+
+  if (mode === 'text' || !q) {
+    const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`
+    const result = await pool.query(
+      `${DOCS} SELECT ${COLS} FROM docs d WHERE d.doc ILIKE $2
+       ORDER BY d.created_at DESC, d.id LIMIT 50`,
+      [userId, pattern],
+    )
+    return res.json({ items: result.rows })
+  }
+
+  if (!process.env.GEMINI_API_KEY)
+    return res.status(503).json({ message: 'AI search set up nahi hai' })
+
+  try {
+    // sirf naye ya badle hue items ke embeddings banao
+    const stale = await pool.query(
+      `${DOCS} SELECT d.id, d.doc, md5(d.doc) AS hash FROM docs d
+       LEFT JOIN item_embeddings e ON e.item_id = d.id
+       WHERE e.hash IS DISTINCT FROM md5(d.doc) LIMIT 100`,
+      [userId],
+    )
+    if (stale.rows.length) {
+      const vectors = await embed(stale.rows.map((r) => r.doc))
+      for (const [n, row] of stale.rows.entries()) {
+        await pool.query(
+          `INSERT INTO item_embeddings (item_id, hash, embedding) VALUES ($1, $2, $3)
+           ON CONFLICT (item_id) DO UPDATE SET hash = $2, embedding = $3`,
+          [row.id, row.hash, vectors[n]],
+        )
+      }
+    }
+
+    const [vector] = await embed([`task: search result | query: ${q}`])
+    const result = await pool.query(
+      `${DOCS} SELECT ${COLS} FROM docs d JOIN item_embeddings e ON e.item_id = d.id
+       ORDER BY e.embedding <=> $2::vector LIMIT 10`,
+      [userId, vector],
+    )
+    res.json({ items: result.rows })
+  } catch (err) {
+    console.error(err)
+    res.status(502).json({ message: 'AI search abhi kaam nahi kar rahi' })
+  }
+})
+
+export default router

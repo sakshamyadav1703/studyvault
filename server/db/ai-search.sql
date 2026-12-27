@@ -1,0 +1,6 @@
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE TABLE IF NOT EXISTS item_embeddings (
+  item_id UUID PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+  hash TEXT NOT NULL,
+  embedding vector(768) NOT NULL
+);

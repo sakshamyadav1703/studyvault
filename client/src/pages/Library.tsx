@@ -16,13 +16,15 @@ type Item = {
 
 export default function Library() {
   const [q, setQ] = useState("");
+  const [aiQuery, setAiQuery] = useState(""); // button dabane par hi set hota hai
+  const ai = aiQuery !== "" && aiQuery === q;
   const [items, setItems] = useState<Item[]>([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let ignore = false; // purana response naye ko overwrite na kare
     const timer = setTimeout(() => {
-      api(`/items/mine?q=${encodeURIComponent(q)}`)
+      api(`/smart?q=${encodeURIComponent(q)}&mode=${ai ? "ai" : "text"}`)
         .then((data) => {
           if (ignore) return;
           setItems(data.items);
@@ -34,7 +36,7 @@ export default function Library() {
       ignore = true;
       clearTimeout(timer);
     };
-  }, [q]);
+  }, [q, ai]);
 
   async function download(id: string) {
     try {
@@ -51,6 +53,11 @@ export default function Library() {
       <h1 className="my-3 text-2xl font-bold">My Library</h1>
       <input autoFocus value={q} maxLength={100} placeholder="Apne notes dhoondo..."
         onChange={(e) => setQ(e.target.value)} className="w-full rounded border p-2" />
+      <button onClick={() => setAiQuery(q)} disabled={!q.trim()}
+        className="mt-2 rounded bg-purple-600 px-4 py-2 text-white disabled:opacity-50">
+        ✨ AI search
+      </button>
+      {ai && <p className="mt-2 text-sm">Matlab ke hisaab se top results</p>}
       {error && <p className="mt-2 text-red-600">{error}</p>}
       {!error && items.length === 0 && <p className="mt-4">Kuch nahi mila.</p>}
       <ul className="mt-4 space-y-2">

@@ -7,6 +7,7 @@ import folderRoutes from './routes/folders'
 import itemRoutes from './routes/items'
 import fileRoutes from './routes/files'
 import searchRoutes from './routes/search'
+import smartRoutes from './routes/smart'
 
 dotenv.config()
 
@@ -32,6 +33,7 @@ app.use('/api/folders', folderRoutes)
 app.use('/api/items', itemRoutes)   
 app.use('/api/files', fileRoutes)
 app.use('/api/search', searchRoutes)
+app.use('/api/smart', smartRoutes)
 
 
 const PORT = process.env.PORT || 4000
