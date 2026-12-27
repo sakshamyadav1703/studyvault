@@ -5,6 +5,8 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import AuthPage from "./pages/AuthPage";
 import Dashboard from "./pages/Dashboard";
 import FolderPage from "./pages/FolderPage";
+import SearchPage from "./pages/SearchPage";
+
 
 
 export default function App() {
@@ -16,6 +18,7 @@ export default function App() {
           <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
           <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/folders/:id" element={<ProtectedRoute><FolderPage /></ProtectedRoute>} />
+          <Route path="/search" element={<SearchPage />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
