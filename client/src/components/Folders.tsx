@@ -1,0 +1,72 @@
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { api } from "../lib/api";
+
+type Folder = { id: number; name: string };
+
+export default function Folders() {
+  const [folders, setFolders] = useState<Folder[]>([]);
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+
+  // Page khulte hi folders lao
+  useEffect(() => {
+    api("/folders")
+      .then((data) => setFolders(data.folders ?? data))
+      .catch((err) => setError(err.message));
+  }, []);
+
+  async function createFolder(e: FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setError("");
+    try {
+      const data = await api("/folders", {
+        method: "POST",
+        body: JSON.stringify({ name: name.trim() }),
+      });
+      setFolders((prev) => [data.folder ?? data, ...prev]);
+      setName("");
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  async function deleteFolder(id: number) {
+    if (!window.confirm("Folder delete karein?")) return;
+    setError("");
+    try {
+      await api(`/folders/${id}`, { method: "DELETE" });
+      setFolders((prev) => prev.filter((f) => f.id !== id));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  return (
+    <div className="mt-6 max-w-md">
+      <form onSubmit={createFolder} className="flex gap-2">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Naya folder (jaise: Sem 5 - DBMS)"
+          className="flex-1 rounded border p-2"
+        />
+        <button className="rounded bg-blue-600 px-4 text-white">Add</button>
+      </form>
+
+      {error && <p className="mt-2 text-red-600">{error}</p>}
+
+      <ul className="mt-4 space-y-2">
+        {folders.map((f) => (
+          <li key={f.id} className="flex justify-between rounded border p-3">
+            <span>📁 {f.name}</span>
+            <button onClick={() => deleteFolder(f.id)} className="text-red-600">
+              Delete
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
