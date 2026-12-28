@@ -41,7 +41,7 @@ router.get('/', async (req, res) => {
   }
 
   if (!process.env.GEMINI_API_KEY)
-    return res.status(503).json({ message: 'AI search set up nahi hai' })
+    return res.status(503).json({ message: 'AI search is not set up' })
 
   try {
     // sirf naye ya badle hue items ke embeddings banao
@@ -71,7 +71,7 @@ router.get('/', async (req, res) => {
     res.json({ items: result.rows })
   } catch (err) {
     console.error(err)
-    res.status(502).json({ message: 'AI search abhi kaam nahi kar rahi' })
+    res.status(502).json({ message: 'AI search is not working right now' })
   }
 })
 

@@ -30,12 +30,12 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto mt-20 flex max-w-sm flex-col gap-3 p-4">
-      <h1 className="text-2xl font-bold">StudyVault {mode}</h1>
+      <h1 className="text-2xl font-bold">{mode === "login" ? "Log in to StudyVault" : "Create your StudyVault account"}</h1>
       {fields.map((f) => (
         <input
           key={f}
           type={f === "name" ? "text" : f}
-          placeholder={f}
+          placeholder={f[0].toUpperCase() + f.slice(1)}
           required
           value={form[f]}
           onChange={(e) => setForm({ ...form, [f]: e.target.value })}
@@ -44,10 +44,10 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
       ))}
       {error && <p className="text-red-600">{error}</p>}
       <button disabled={busy} className="rounded bg-blue-600 p-2 text-white disabled:opacity-50">
-        {busy ? "Wait..." : mode}
+        {busy ? "Please wait..." : mode === "login" ? "Log in" : "Sign up"}
       </button>
       <Link to={mode === "login" ? "/signup" : "/login"} className="text-blue-600">
-        {mode === "login" ? "Naya account banao" : "Pehle se account hai? Login"}
+        {mode === "login" ? "Create a new account" : "Already have an account? Log in"}
       </Link>
     </form>
   );

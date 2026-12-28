@@ -17,7 +17,7 @@ export default function Preview({ id, title }: { id: string; title: string }) {
       const res = await fetch(`/api/files/${id}/view`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
-      if (!res.ok) throw new Error("Preview load nahi hua");
+      if (!res.ok) throw new Error("Could not load the preview");
       const blob = await res.blob();
       setFile({ url: URL.createObjectURL(blob), type: blob.type });
     } catch (err) {

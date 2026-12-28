@@ -80,7 +80,7 @@ export default function SearchPage() {
       </form>
 
       {error && <p className="mt-2 text-red-600">{error}</p>}
-      {items.length === 0 && <p className="mt-4">Koi result nahi mila.</p>}
+      {items.length === 0 && <p className="mt-4">No results found.</p>}
 
       <ul className="mt-4 space-y-2">
         {items.map((i) => (

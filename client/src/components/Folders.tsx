@@ -34,7 +34,7 @@ export default function Folders({ parentId }: { parentId?: string }) {
   }
 
   async function deleteFolder(id: string) {
-    if (!window.confirm("Folder delete karein?")) return;
+    if (!window.confirm("Delete this folder?")) return;
     setError("");
     try {
       await api(`/folders/${id}`, { method: "DELETE" });
@@ -45,12 +45,12 @@ export default function Folders({ parentId }: { parentId?: string }) {
   }
 
   return (
-    <div className="mt-6 max-w-md">
+    <div className="mt-6">
       <form onSubmit={createFolder} className="flex gap-2">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Naya folder (jaise: Sem 5 - DBMS)"
+          placeholder="New folder (e.g. Sem 5 - DBMS)"
           className="flex-1 rounded border p-2"
         />
         <button className="rounded bg-blue-600 px-4 text-white">Add</button>

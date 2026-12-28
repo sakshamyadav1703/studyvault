@@ -38,7 +38,7 @@ const loginLimiter = rateLimit({
   limit: 10,
   skipSuccessfulRequests: true,
   keyGenerator: (req) => String(req.body?.email ?? '').trim().toLowerCase(),
-  message: { message: 'Bahut zyada koshish. 15 minute baad try karo.' },
+  message: { message: 'Too many attempts. Please try again in 15 minutes.' },
 })
 app.use('/api/auth/login', loginLimiter)
 
@@ -53,7 +53,7 @@ app.use('/api/auth/signup', rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 100,
   keyGenerator: () => 'signup',
-  message: { message: 'Abhi signup band hai, thodi der baad try karo.' },
+  message: { message: 'Sign-up is temporarily unavailable. Please try again later.' },
 }))
 
 // har login session: 1 minute mein max 10 AI/smart search
@@ -61,7 +61,7 @@ app.use('/api/smart', rateLimit({
   windowMs: 60 * 1000,
   limit: 10,
   keyGenerator: (req) => req.headers.authorization ?? 'guest',
-  message: { message: 'Thoda ruko, 1 minute baad search karo.' },
+  message: { message: 'Too many searches. Please wait a minute.' },
 }))
 
 

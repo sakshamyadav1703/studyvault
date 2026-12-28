@@ -51,15 +51,15 @@ export default function Library() {
     <div className="mx-auto max-w-xl p-6">
       <Link to="/" className="text-blue-600">Home</Link>
       <h1 className="my-3 text-2xl font-bold">My Library</h1>
-      <input autoFocus value={q} maxLength={100} placeholder="Apne notes dhoondo..."
+      <input autoFocus value={q} maxLength={100} placeholder="Search your notes..."
         onChange={(e) => setQ(e.target.value)} className="w-full rounded border p-2" />
       <button onClick={() => setAiQuery(q)} disabled={!q.trim()}
         className="mt-2 rounded bg-purple-600 px-4 py-2 text-white disabled:opacity-50">
         ✨ AI search
       </button>
-      {ai && <p className="mt-2 text-sm">Matlab ke hisaab se top results</p>}
+      {ai && <p className="mt-2 text-sm">Top results by meaning</p>}
       {error && <p className="mt-2 text-red-600">{error}</p>}
-      {!error && items.length === 0 && <p className="mt-4">Kuch nahi mila.</p>}
+      {!error && items.length === 0 && <p className="mt-4">Nothing found.</p>}
       <ul className="mt-4 space-y-2">
         {items.map((i) => (
           <li key={i.id} className="rounded border p-3">

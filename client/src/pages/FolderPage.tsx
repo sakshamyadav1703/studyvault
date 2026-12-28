@@ -73,7 +73,7 @@ function FolderView() {
   }
 
   async function deleteItem(itemId: string) {
-    if (!window.confirm("Delete karein?")) return;
+    if (!window.confirm("Delete this item?")) return;
     try {
       await api(`/items/${itemId}`, { method: "DELETE" });
       setItems((prev) => prev.filter((i) => i.id !== itemId));
@@ -95,7 +95,7 @@ function FolderView() {
       <UploadFile folderId={id!} onUploaded={() => setRefresh((n) => n + 1)} />
 
       <form onSubmit={addItem} className="mt-4 flex flex-col gap-2 rounded border p-3">
-        <b>Note ya Link add karo</b>
+        <b>Add a note or link</b>
         <select value={form.type} className="rounded border p-2"
           onChange={(e) => setForm({ ...form, type: e.target.value, value: "" })}>
           <option value="note">Note</option>
@@ -105,7 +105,7 @@ function FolderView() {
           onChange={(e) => setForm({ ...form, title: e.target.value })}
           className="rounded border p-2" />
         {form.type === "note" ? (
-          <textarea rows={4} placeholder="Note likho..." value={form.value}
+          <textarea rows={4} placeholder="Write your note..." value={form.value}
             onChange={(e) => setForm({ ...form, value: e.target.value })}
             className="rounded border p-2" />
         ) : (

@@ -1,1 +1,16 @@
 @import "tailwindcss";
+
+@layer base {
+  * { border-color: #e2e8f0; }
+  body { background: #f1f5f9; color: #0f172a; min-height: 100vh; font-family: Inter, system-ui, sans-serif; }
+  input, select, textarea { background: #fff; border-radius: .6rem; max-width: 100%; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid #4f46e5; outline-offset: 1px; }
+  button, a { cursor: pointer; font-weight: 500; }
+  button:not(:disabled):hover { filter: brightness(.9); }
+  h1 { letter-spacing: -.02em; }
+}
+/* cards and primary colour */
+li.rounded, form.rounded { background: #fff; border-radius: .9rem; padding: 1rem; box-shadow: 0 1px 3px #0f172a14; }
+li button, li a { margin-right: .75rem; }
+.bg-blue-600 { background: #4f46e5; border-radius: .6rem; }
+.text-blue-600 { color: #4338ca; }
