@@ -9,7 +9,7 @@ const btn = "rounded-xl border bg-[var(--bg)] p-2";
 
 export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggleVisibility, onSaved }: Props) {
   const [draft, setDraft] = useState<{ title: string; value: string } | null>(null);
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [file, setFile] = useState<{ url: string; type: string } | null>(null);
   const [error, setError] = useState("");
 
