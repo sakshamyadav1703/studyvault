@@ -24,6 +24,10 @@ router.get('/', async (req, res) => {
      WHERE i.visibility = 'public'
        AND ($1 = ''
             OR i.title ILIKE $2
+            OR i.description ILIKE $2
+            OR i.content ILIKE $2
+            OR EXISTS (SELECT 1 FROM item_tags it JOIN tags t ON t.id = it.tag_id
+                       WHERE it.item_id = i.id AND t.name ILIKE $2)
             OR EXISTS (
               WITH RECURSIVE up AS (
                 SELECT id, parent_id, name, visibility FROM folders WHERE id = i.folder_id
