@@ -2,7 +2,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
 import Landing from "./pages/Landing";
-import { AuthProvider, useAuth } from "./context/AuthContext";
+import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ResetPage from "./pages/ResetPage";
 import AuthPage from "./pages/AuthPage";
@@ -12,12 +12,6 @@ import Library from "./pages/Library";
 import SearchPage from "./pages/SearchPage";
 
 
-
-function Home() {
-  const { user, loading } = useAuth();
-  if (loading) return <p className="p-4">Loading...</p>;
-  return user ? <Dashboard /> : <Landing />;
-}
 
 export default function App() {
   return (
@@ -29,7 +23,8 @@ export default function App() {
           <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
           <Route path="/forgot-password" element={<ResetPage />} />
           <Route path="/reset-password" element={<ResetPage />} />
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Landing />} />
+          <Route path="/home" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/folders/:id" element={<ProtectedRoute><FolderPage /></ProtectedRoute>} />
           <Route path="/library" element={<ProtectedRoute><Library /></ProtectedRoute>} />
           <Route path="/search" element={<SearchPage />} />

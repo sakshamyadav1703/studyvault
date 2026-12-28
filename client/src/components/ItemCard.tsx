@@ -82,6 +82,11 @@ export default function ItemCard({ item, onStar, starred, compact, onChange }: {
           {item.visibility === "private" ? <><Lock size={12} /> Private</> : <><Globe size={12} /> Public</>}
         </span>
       </div>
+      {!!item.tags?.length && (
+        <div className="flex flex-wrap gap-1.5">
+          {item.tags.map((t) => <span key={t} className="rounded-lg bg-slate-500/10 px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">#{t}</span>)}
+        </div>
+      )}
       <div className="mt-auto flex items-center gap-1 border-t pt-2 text-xs text-[var(--muted)]">
         {onStar && (
           <button onClick={onStar} className={`flex items-center gap-1 rounded-lg px-2 py-1 ${starred ? "bg-[#fdf3d7] text-[#b47b00]" : ""}`}>

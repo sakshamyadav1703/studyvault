@@ -86,7 +86,7 @@ function FolderView() {
     <div className="mx-auto max-w-xl p-6">
       <div className="flex gap-4">
         <button onClick={() => navigate(-1)} className="text-blue-600">← Back</button>
-        <Link to="/" className="text-blue-600">Home</Link>
+        <Link to="/home" className="text-blue-600">Home</Link>
       </div>
       <h1 className="my-3 text-2xl font-bold">📁 {state?.name ?? "Folder"}</h1>
 

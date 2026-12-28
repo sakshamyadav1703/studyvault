@@ -82,3 +82,12 @@ article.rounded-2xl:hover { translate: 0 -5px; border-color: var(--brand); box-s
 
 @theme { --font-serif: Newsreader, Georgia, serif; --font-sans: Inter, system-ui, sans-serif; }
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* interactivity */
+article { transition: transform .2s, box-shadow .2s, border-color .2s; animation: rise .35s ease backwards; }
+article:hover { transform: translateY(-3px); box-shadow: 0 12px 28px #5243c226; border-color: var(--brand); }
+article:nth-child(2) { animation-delay: .05s; }
+article:nth-child(3) { animation-delay: .1s; }
+button, a { transition: color .15s, background-color .15s, transform .15s, filter .15s; }
+button:not(:disabled):active { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

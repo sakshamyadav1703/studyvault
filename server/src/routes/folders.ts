@@ -43,7 +43,8 @@ router.get('/', async (req, res) => {
   const { parentId, page, limit } = query.data
 
   const result = await pool.query(
-    `SELECT * FROM folders
+    `SELECT folders.*, (SELECT count(*)::int FROM items WHERE folder_id = folders.id) AS item_count
+     FROM folders
      WHERE owner_id = $1 AND parent_id IS NOT DISTINCT FROM $2::uuid
      ORDER BY created_at DESC, id
      LIMIT $3 OFFSET $4`,

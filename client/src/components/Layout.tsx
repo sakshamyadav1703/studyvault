@@ -39,7 +39,7 @@ export default function Layout() {
               <span className="font-serif text-[21px] font-bold tracking-tight">StudyVault<span className="text-[#5243c2]">.</span></span>
             </Link>
             {showNav && <nav className="hidden md:flex items-center gap-1">
-              {([["/", Home, "Home"], ["/library", Library, "My Library"], ["/search", Compass, "Explore"]] as const).map(([to, Icon, label]) => (
+              {([[user ? "/home" : "/", Home, "Home"], ["/library", Library, "My Library"], ["/search", Compass, "Explore"]] as const).map(([to, Icon, label]) => (
                 <NavLink key={to} to={to} end className={({ isActive }) => `px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 ${isActive ? "bg-[#5243c2]/10 text-[#5243c2]" : "text-slate-600 dark:text-slate-400"}`}><Icon className="w-4 h-4" /> {label}</NavLink>
               ))}
             </nav>}

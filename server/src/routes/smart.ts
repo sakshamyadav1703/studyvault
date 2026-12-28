@@ -15,14 +15,15 @@ const DOCS = `WITH RECURSIVE paths AS (
   ), docs AS (
     SELECT i.id, i.type, i.title, i.content, i.link_url, i.visibility, i.folder_id,
            p.path AS folder_name, i.created_at,
+           ARRAY(SELECT t.name FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = i.id ORDER BY t.name) AS tags,
            CASE WHEN i.type <> 'file' THEN i.type
                 WHEN i.file_url LIKE '%.pdf' THEN 'pdf' ELSE 'image' END AS kind,
            'title: ' || i.title || ' | text: ' ||
-           left(concat_ws(' ', p.path, i.description, i.content), 6000) AS doc
+           left(concat_ws(' ', (SELECT string_agg(t.name, ' ' ORDER BY t.name) FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = i.id), p.path, i.description, i.content), 6000) AS doc
     FROM items i JOIN paths p ON p.id = i.folder_id
     WHERE i.owner_id = $1
   )`
-const COLS = 'd.id, d.type, d.kind, d.title, d.content, d.link_url, d.visibility, d.folder_id, d.folder_name'
+const COLS = 'd.id, d.type, d.kind, d.title, d.content, d.link_url, d.visibility, d.folder_id, d.folder_name, d.tags'
 
 router.get('/', async (req, res) => {
   const query = z

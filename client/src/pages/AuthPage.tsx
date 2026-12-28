@@ -10,7 +10,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to="/home" replace />;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault(); // page reload rokta hai

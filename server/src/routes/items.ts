@@ -89,16 +89,35 @@ router.get('/mine', async (req, res) => {
 
   const result = await pool.query(
     `SELECT i.id, i.type, i.title, i.content, i.link_url, i.visibility,
-            i.folder_id, f.name AS folder_name
+            i.folder_id, f.name AS folder_name,
+            ARRAY(SELECT t.name FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = i.id ORDER BY t.name) AS tags
      FROM items i
      JOIN folders f ON f.id = i.folder_id
      WHERE i.owner_id = $1
-       AND (i.title ILIKE $2 OR i.description ILIKE $2 OR i.content ILIKE $2 OR f.name ILIKE $2)
+       AND (i.title ILIKE $2 OR i.description ILIKE $2 OR i.content ILIKE $2 OR f.name ILIKE $2
+            OR EXISTS (SELECT 1 FROM item_tags it JOIN tags t ON t.id = it.tag_id
+                       WHERE it.item_id = i.id AND t.name ILIKE $2))
      ORDER BY i.created_at DESC, i.id
      LIMIT 50`,
     [res.locals.userId, pattern],
   )
   res.json({ items: result.rows })
+})
+
+// TAGS: item ke saare tags badlo (sirf apne item par)
+router.put('/:id/tags', async (req, res) => {
+  const id = idSchema.safeParse(req.params.id)
+  const body = z.object({ tags: z.array(z.string().trim().toLowerCase().min(1).max(30)).max(8) }).safeParse(req.body)
+  if (!id.success || !body.success) return res.status(400).json({ message: 'Tags: max 8, 30 characters each' })
+
+  const own = await pool.query('SELECT 1 FROM items WHERE id = $1 AND owner_id = $2', [id.data, res.locals.userId])
+  if (!own.rowCount) return res.status(404).json({ message: 'Item not found' })
+
+  const tags = [...new Set(body.data.tags.map((t) => t.replace(/^#+/, '')).filter(Boolean))]
+  await pool.query('INSERT INTO tags (name) SELECT unnest($1::text[]) ON CONFLICT (name) DO NOTHING', [tags])
+  await pool.query('DELETE FROM item_tags WHERE item_id = $1', [id.data])
+  await pool.query('INSERT INTO item_tags (item_id, tag_id) SELECT $1, id FROM tags WHERE name = ANY($2::text[])', [id.data, tags])
+  res.json({ tags })
 })
 
 router.patch('/:id', async (req, res) => {
