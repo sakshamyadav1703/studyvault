@@ -6,6 +6,7 @@ import ItemCard from "../components/ItemCard";
 type Item = {
   id: string;
   type: "note" | "link" | "file";
+  kind: "note" | "link" | "pdf" | "image";
   title: string;
   content: string | null;
   link_url: string | null;
@@ -41,10 +42,20 @@ export default function Library() {
     };
   }, [q, ai, version]);
 
-  const shown = items.filter((i) => (type === "all" || i.type === type) && (vis === "all" || i.visibility === vis));
+  const shown = items.filter((i) => (type === "all" || i.kind === type) && (vis === "all" || i.visibility === vis));
 
 
-  const select = "rounded-xl border bg-[var(--card)] px-3.5 py-2.5 text-sm";
+  const chips = (options: string[][], value: string, onPick: (v: string) => void) => (
+    <div className="flex flex-wrap gap-2">
+      {options.map(([v, label]) => (
+        <button key={v} aria-pressed={value === v} onClick={() => onPick(v)}
+          className={`rounded-full border px-3.5 py-1.5 text-sm ${value === v ? "bg-[#5243c2] text-white" : "bg-[var(--card)]"}`}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <div>
@@ -56,14 +67,10 @@ export default function Library() {
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input autoFocus value={q} maxLength={100} placeholder="Search your library…" onChange={(e) => setQ(e.target.value)} className="w-full !pl-10 text-sm" />
         </div>
-        <select aria-label="Type" value={type} onChange={(e) => setType(e.target.value)} className={select}>
-          <option value="all">All types</option><option value="note">Notes</option><option value="link">Links</option><option value="file">Files</option>
-        </select>
-        <select aria-label="Visibility" value={vis} onChange={(e) => setVis(e.target.value)} className={select}>
-          <option value="all">All visibility</option><option value="private">Private only</option><option value="public">Public only</option>
-        </select>
         <button onClick={() => setAiQuery(q)} disabled={!q.trim()} className="rounded-xl bg-[#5243c2] px-4 py-2 text-sm text-white disabled:opacity-50">AI search</button>
       </div>
+      {chips([["all", "All types"], ["note", "Notes"], ["link", "Links"], ["pdf", "PDFs"], ["image", "Images"]], type, setType)}
+      {chips([["all", "All visibility"], ["private", "Private"], ["public", "Public"]], vis, setVis)}
       {ai && <p className="text-sm">Top results by meaning</p>}
       {error && <p className="text-red-600">{error}</p>}
       {!error && shown.length === 0 && <p className="text-[var(--muted)]">No items match your search.</p>}

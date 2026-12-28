@@ -15,12 +15,14 @@ const DOCS = `WITH RECURSIVE paths AS (
   ), docs AS (
     SELECT i.id, i.type, i.title, i.content, i.link_url, i.visibility, i.folder_id,
            p.path AS folder_name, i.created_at,
+           CASE WHEN i.type <> 'file' THEN i.type
+                WHEN i.file_url LIKE '%.pdf' THEN 'pdf' ELSE 'image' END AS kind,
            'title: ' || i.title || ' | text: ' ||
            left(concat_ws(' ', p.path, i.description, i.content), 6000) AS doc
     FROM items i JOIN paths p ON p.id = i.folder_id
     WHERE i.owner_id = $1
   )`
-const COLS = 'd.id, d.type, d.title, d.content, d.link_url, d.visibility, d.folder_id, d.folder_name'
+const COLS = 'd.id, d.type, d.kind, d.title, d.content, d.link_url, d.visibility, d.folder_id, d.folder_name'
 
 router.get('/', async (req, res) => {
   const query = z
@@ -33,7 +35,8 @@ router.get('/', async (req, res) => {
   if (mode === 'text' || !q) {
     const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`
     const result = await pool.query(
-      `${DOCS} SELECT ${COLS} FROM docs d WHERE d.doc ILIKE $2
+      `${DOCS} SELECT ${COLS} FROM docs d
+       WHERE d.doc ILIKE $2 OR concat(d.kind, 's ', d.type, 's ', d.visibility) ILIKE $2
        ORDER BY d.created_at DESC, d.id LIMIT 50`,
       [userId, pattern],
     )
