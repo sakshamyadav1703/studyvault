@@ -8,7 +8,7 @@ export default function Landing() {
   return (
     <main className="min-h-[calc(100vh-4rem)] overflow-x-hidden">
       {/* Hero Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20 lg:pt-20 lg:pb-28">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16 sm:pt-12 sm:pb-20 lg:pt-20 lg:pb-28">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
           {/* Left Column */}
           <div className="lg:col-span-6 space-y-7">
@@ -19,26 +19,26 @@ export default function Landing() {
               </span>
             </div>
 
-            <h1 className="font-serif text-5xl sm:text-6xl lg:text-[68px] font-semibold tracking-tight leading-[1.06] text-slate-900 dark:text-white">
+            <h1 className="font-serif text-[42px] sm:text-6xl lg:text-[68px] font-semibold tracking-tight leading-[1.06] text-slate-900 dark:text-white">
               A little more
               <br />
               <span className="italic text-[#5243c2] dark:text-[#9889ff] font-medium">room to learn.</span>
             </h1>
 
-            <p className="text-lg sm:text-[19px] leading-relaxed text-slate-600 dark:text-slate-300 max-w-xl">
+            <p className="text-[16px] sm:text-[19px] leading-relaxed text-slate-600 dark:text-slate-300 max-w-xl">
               All your class notes, helpful links, and study files — neatly together, easy to find, and yours to share when you’re ready.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3.5 pt-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1 sm:pt-2">
               <button
                 onClick={() => navigate('/signup')}
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#5243c2] hover:bg-[#4b3bb3] text-white font-medium text-[15px] shadow-md shadow-[#5243c2]/25 transition-all hover:-translate-y-0.5"
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#5243c2] hover:bg-[#4b3bb3] text-white font-medium text-[15px] shadow-md shadow-[#5243c2]/25 transition-all hover:-translate-y-0.5 active:scale-[0.98]"
               >
                 Create your free space <ArrowRight className="w-4 h-4" />
               </button>
               <button
                 onClick={() => navigate('/search')}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white dark:bg-[#161922] border border-slate-200 dark:border-slate-700 hover:border-slate-300 text-slate-800 dark:text-slate-100 font-medium text-[15px] shadow-xs transition-all hover:-translate-y-0.5"
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white dark:bg-[#161922] border border-slate-200 dark:border-slate-700 hover:border-slate-300 text-slate-800 dark:text-slate-100 font-medium text-[15px] shadow-xs transition-all hover:-translate-y-0.5 active:scale-[0.98]"
               >
                 <Compass className="w-4 h-4 text-slate-500" />
                 Explore public notes
@@ -75,7 +75,7 @@ export default function Landing() {
 
             <div className="tilt relative w-full max-w-md">
               {/* Top-right floating pill */}
-              <div className="absolute -top-6 -right-4 sm:-right-8 z-20 flex items-center gap-3 px-4 py-3 rounded-2xl bg-white dark:bg-[#1b1f2a] border border-slate-200/80 dark:border-slate-700 shadow-xl shadow-slate-900/5 rotate-3">
+              <div className="absolute -top-6 right-2 sm:-right-8 z-20 flex items-center gap-3 px-4 py-3 rounded-2xl bg-white dark:bg-[#1b1f2a] border border-slate-200/80 dark:border-slate-700 shadow-xl shadow-slate-900/5 rotate-3">
                 <span className="w-9 h-9 rounded-xl bg-[#e3f5ec] dark:bg-[#122d22] flex items-center justify-center text-[#1f7a53] dark:text-[#6ee7b7]">
                   <Layers className="w-4 h-4" />
                 </span>
@@ -165,7 +165,7 @@ export default function Landing() {
               </div>
 
               {/* Bottom-left floating pill */}
-              <div className="absolute -bottom-6 -left-4 sm:-left-10 z-20 flex items-center gap-3 px-4 py-3 rounded-2xl bg-white dark:bg-[#1b1f2a] border border-slate-200/80 dark:border-slate-700 shadow-xl shadow-slate-900/5 -rotate-1">
+              <div className="absolute -bottom-6 left-2 sm:-left-10 z-20 flex items-center gap-3 px-4 py-3 rounded-2xl bg-white dark:bg-[#1b1f2a] border border-slate-200/80 dark:border-slate-700 shadow-xl shadow-slate-900/5 -rotate-1">
                 <span className="w-9 h-9 rounded-xl bg-[#fdf3d7] dark:bg-[#2d2410] flex items-center justify-center text-[#b47b00] dark:text-[#fcd34d]">
                   <Sparkles className="w-4 h-4" />
                 </span>

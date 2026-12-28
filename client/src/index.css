@@ -119,3 +119,15 @@ main[data-route] .bg-\[\#5243c2\] { background-color: var(--accent); color: var(
 main[data-route] .text-\[\#5243c2\] { color: var(--accent); }
 main[data-route] :is(.bg-\[\#edeafc\], .bg-\[\#ece9fc\]) { background-color: var(--accent-soft); }
 @media (prefers-reduced-motion: reduce) { :root { transition: none; } }
+
+/* Mobile-native polish */
+html { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+button, a { touch-action: manipulation; }
+@media (max-width: 639px) {
+  input, select, textarea { font-size: 16px; }
+  .overflow-x-auto { scrollbar-width: none; }
+  .overflow-x-auto::-webkit-scrollbar { display: none; }
+}
+@media (hover: none) {
+  article:hover, li.rounded:hover, article.rounded-2xl:hover { transform: none; translate: none; box-shadow: none; }
+}

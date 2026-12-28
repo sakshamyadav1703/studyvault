@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Allow: /search
+Allow: /u/
+Disallow: /admin
+Disallow: /home
+Disallow: /library
+Disallow: /profile
+Disallow: /ask
+Disallow: /folders/
+Disallow: /verify-email
+Disallow: /reset-password
+Disallow: /forgot-password
+
+Sitemap: https://studyvault-olive.vercel.app/sitemap.xml
