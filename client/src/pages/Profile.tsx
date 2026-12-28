@@ -10,7 +10,7 @@ import { card, dayKey, type Info, type Sheet } from "../components/profile/share
 import { api } from "../lib/api";
 import { getPref } from "../lib/local";
 
-type Data = { profile: Info; items: Sheet[]; starred?: Sheet[]; activity?: { day: string; count: number }[] };
+type Data = { isAdmin?: boolean; profile: Info; items: Sheet[]; starred?: Sheet[]; activity?: { day: string; count: number }[] };
 
 
 export default function Profile() {
@@ -69,7 +69,7 @@ export default function Profile() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
-      <ProfileHeader key={profile.handle} profile={profile} own={own} streak={streak} onSave={save} />
+      <ProfileHeader key={profile.handle} profile={profile} own={own} isAdmin={data.isAdmin} streak={streak} onSave={save} />
       {error && <p className="mt-3 text-red-600">{error}</p>}
 
       <div className="mt-5 grid grid-cols-2 gap-3.5 lg:grid-cols-4">

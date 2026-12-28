@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { Check, CheckCheck, Copy, Edit3, Plus, Sparkles, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Shield, Check, CheckCheck, Copy, Edit3, Plus, Sparkles, X } from "lucide-react";
 import { pill, type Info } from "./shared";
 
-export default function ProfileHeader({ profile, own, streak, onSave: save }: { profile: Info; own: boolean; streak: number; onSave: (next: Info) => Promise<boolean> }) {
+export default function ProfileHeader({ profile, own, isAdmin, streak, onSave: save }: { profile: Info; own: boolean; isAdmin?: boolean; streak: number; onSave: (next: Info) => Promise<boolean> }) {
   const [draft, setDraft] = useState<Info | null>(null);
   const [topic, setTopic] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -25,6 +26,7 @@ export default function ProfileHeader({ profile, own, streak, onSave: save }: { 
         <div className="relative h-28 bg-gradient-to-r from-[#ece8fb] via-[#f6f4ef] to-[#e6f7f0] sm:h-36 dark:from-[#211d3a] dark:via-[#1a1a24] dark:to-[#132922]">
           <div className="absolute right-4 top-4 flex gap-2">
             <button onClick={share} className={`${pill} border bg-[var(--card)]`}>{copied ? <CheckCheck size={14} /> : <Copy size={14} />}{copied ? "Copied link" : "Share profile"}</button>
+            {own && isAdmin && <Link to="/admin" className={`${pill} border bg-[var(--card)]`}><Shield size={14} />Admin</Link>}
             {own && (draft ? (
               <>
                 <button onClick={() => setDraft(null)} className={`${pill} border bg-[var(--card)]`}><X size={14} />Cancel</button>
