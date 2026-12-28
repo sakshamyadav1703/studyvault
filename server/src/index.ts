@@ -9,6 +9,7 @@ import fileRoutes from './routes/files'
 import searchRoutes from './routes/search'
 import smartRoutes from './routes/smart'
 import profileRoutes from './routes/profile'
+import feedbackRoutes from './routes/feedback'
 import { rateLimit } from 'express-rate-limit'
 
 
@@ -67,6 +68,14 @@ app.use('/api/smart', rateLimit({
   message: { message: 'Too many searches. Please wait a minute.' },
 }))
 
+// feedback: poori site par 1 ghante mein max 30
+app.post('/api/feedback', rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  keyGenerator: () => 'feedback',
+  message: { message: 'Too much feedback right now. Please try later.' },
+}))
+app.use('/api/feedback', feedbackRoutes)
 app.use('/api/profile', profileRoutes)
 app.use('/api/auth', authRoutes)  
 app.use('/api/folders', folderRoutes)     
@@ -89,6 +98,11 @@ pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMES
   ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT '',
   ADD COLUMN IF NOT EXISTS topics TEXT[] NOT NULL DEFAULT '{}'`)
   .catch((err) => console.error('Profile columns failed', err))
+
+pool.query(`CREATE TABLE IF NOT EXISTS feedback (
+  id SERIAL PRIMARY KEY, message TEXT NOT NULL, email TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now())`)
+  .catch((err) => console.error('Feedback table failed', err))
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`)

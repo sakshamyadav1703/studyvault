@@ -2,6 +2,8 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
 import Landing from "./pages/Landing";
+import FeedbackButton from "./components/FeedbackButton";
+import FeedbackAdmin from "./pages/FeedbackAdmin";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ResetPage from "./pages/ResetPage";
@@ -24,7 +26,8 @@ export default function App() {
           <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
           <Route path="/forgot-password" element={<ResetPage />} />
           <Route path="/reset-password" element={<ResetPage />} />
-          <Route path="/" element={<Landing />} />
+          <Route path="/" element={<><Landing /><FeedbackButton /></>} />
+          <Route path="/admin/feedback" element={<ProtectedRoute><FeedbackAdmin /></ProtectedRoute>} />
           <Route path="/home" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/folders/:id" element={<ProtectedRoute><FolderPage /></ProtectedRoute>} />
           <Route path="/library" element={<ProtectedRoute><Library /></ProtectedRoute>} />
