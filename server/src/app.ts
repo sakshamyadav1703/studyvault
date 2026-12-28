@@ -10,6 +10,7 @@ import searchRoutes from './routes/search'
 import smartRoutes from './routes/smart'
 import profileRoutes from './routes/profile'
 import feedbackRoutes from './routes/feedback'
+import askRoutes from './routes/ask'
 import { rateLimit } from 'express-rate-limit'
 
 
@@ -52,6 +53,7 @@ app.use('/api/auth/signup', rateLimit({
   message: { message: 'Sign-up is temporarily unavailable. Please try again later.' },
 }))
 
+app.use('/api/auth/verify', rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, message: { message: 'Too many attempts.' } }))
 app.use('/api/auth/forgot', rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 5,
@@ -83,6 +85,8 @@ app.use('/api/items', itemRoutes)
 app.use('/api/files', fileRoutes)
 app.use('/api/search', searchRoutes)
 app.use('/api/smart', smartRoutes)
+app.use('/api/ask', rateLimit({ windowMs: 60 * 1000, limit: 5, keyGenerator: (req) => req.headers.authorization ?? 'guest',
+  message: { message: 'Too many questions. Please wait a minute.' } }), askRoutes)
 // koi bhi server error: terminal mein log, browser ko saaf JSON message
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err)

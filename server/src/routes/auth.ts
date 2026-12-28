@@ -26,17 +26,34 @@ router.post('/signup', async (req, res) => {
   const { name, email, password } = parsed.data
 
   const hash = await bcrypt.hash(password, 10)
-  // $1, $2, $3 se SQL injection se bachte hain
+  const token = randomBytes(32).toString('hex')
+  // signing up again before verifying replaces the details and sends a new link
   const result = await pool.query(
-    `INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3)
-     ON CONFLICT (email) DO NOTHING
-     RETURNING id, name, email`,
-    [name, email, hash],
+    `INSERT INTO users (name, email, password_hash, verify_token_hash) VALUES ($1, $2, $3, $4)
+     ON CONFLICT (email) DO UPDATE SET name = $1, password_hash = $3, verify_token_hash = $4
+       WHERE users.email_verified = false
+     RETURNING id`,
+    [name, email, hash, sha(token)],
   )
-  const user = result.rows[0]
-  if (!user) return res.status(409).json({ message: 'Email already registered' })
+  if (!result.rows[0]) return res.status(409).json({ message: 'Email already registered' })
 
-  res.status(201).json({ user, token: makeToken(user.id) })
+  sendMail(email, 'Verify your StudyVault email',
+    `Open this link and enter your password to finish signing up:\n${process.env.CLIENT_URL}/verify-email#${token}`,
+  ).catch(console.error)
+  res.status(201).json({ message: 'Check your email for a verification link.' })
+})
+
+// needs the password too, so nobody can get you to activate an account they made
+router.post('/verify', async (req, res) => {
+  const body = z.object({ token: z.string().length(64), password: z.string().max(72) }).safeParse(req.body)
+  if (!body.success) return res.status(400).json({ message: 'Invalid input' })
+  const found = await pool.query('SELECT id, password_hash FROM users WHERE verify_token_hash = $1', [sha(body.data.token)])
+  const user = found.rows[0]
+  if (!user?.password_hash || !(await bcrypt.compare(body.data.password, user.password_hash))) {
+    return res.status(400).json({ message: 'Wrong password or expired link. You can also use "Forgot password".' })
+  }
+  await pool.query('UPDATE users SET email_verified = true, verify_token_hash = NULL WHERE id = $1', [user.id])
+  res.json({ token: makeToken(user.id) })
 })
 
 router.post('/login', async (req, res) => {
@@ -48,6 +65,8 @@ router.post('/login', async (req, res) => {
   const user = result.rows[0]
   const ok = user?.password_hash && (await bcrypt.compare(password, user.password_hash))
   if (!ok) return res.status(401).json({ message: 'Wrong email or password' })
+
+  if (!user.email_verified) return res.status(403).json({ message: 'Verify your email first, or sign up again for a new link.' })
 
   res.json({
     user: { id: user.id, name: user.name, email: user.email },
@@ -71,12 +90,14 @@ router.post('/google', async (req, res) => {
     return res.status(401).json({ message: 'Google sign-in failed' })
   }
 
-  // Pehli baar Google se link ho to purana (unverified) password hata do
+  // first Google link: drop the old password AND end its sessions
   const result = await pool.query(
-    `INSERT INTO users (name, email, google_id) VALUES ($1, $2, $3)
+    `INSERT INTO users (name, email, google_id, email_verified) VALUES ($1, $2, $3, true)
      ON CONFLICT (email) DO UPDATE SET
+       password_changed_at = CASE WHEN users.google_id IS NULL THEN now() ELSE users.password_changed_at END,
        password_hash = CASE WHEN users.google_id IS NULL THEN NULL ELSE users.password_hash END,
-       google_id = COALESCE(users.google_id, EXCLUDED.google_id)
+       google_id = COALESCE(users.google_id, EXCLUDED.google_id),
+       email_verified = true, verify_token_hash = NULL
      RETURNING id, name, email, google_id`,
     [p.name ?? email.split('@')[0], email, p.sub],
   )
@@ -85,16 +106,11 @@ router.post('/google', async (req, res) => {
   res.json({ user, token: makeToken(user.id) })
 })
 
-async function sendReset(email: string, token: string) {
+async function sendMail(email: string, subject: string, textContent: string) {
   const r = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: { 'api-key': process.env.BREVO_API_KEY!, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      sender: { name: 'StudyVault', email: process.env.MAIL_FROM },
-      to: [{ email }],
-      subject: 'Reset your StudyVault password',
-      textContent: `Open this link within 30 minutes to set a new password:\n${process.env.CLIENT_URL}/reset-password#${token}`,
-    }),
+    body: JSON.stringify({ sender: { name: 'StudyVault', email: process.env.MAIL_FROM }, to: [{ email }], subject, textContent }),
   })
   if (!r.ok) console.error('Email failed', r.status, await r.text())
 }
@@ -108,7 +124,8 @@ router.post('/forgot', async (req, res) => {
      WHERE email = $2 RETURNING email`,
     [sha(token), body.data.email],
   )
-  if (result.rows[0]) sendReset(result.rows[0].email, token).catch(console.error)
+  if (result.rows[0]) sendMail(result.rows[0].email, 'Reset your StudyVault password',
+    `Open this link within 30 minutes to set a new password:\n${process.env.CLIENT_URL}/reset-password#${token}`).catch(console.error)
   // email registered hai ya nahi, ye nahi batate
   res.json({ message: 'If that email is registered, a reset link is on its way.' })
 })
@@ -117,7 +134,8 @@ router.post('/reset', async (req, res) => {
   const body = z.object({ token: z.string().length(64), password: z.string().min(8).max(72) }).safeParse(req.body)
   if (!body.success) return res.status(400).json({ message: 'Password must be 8 to 72 characters' })
   const result = await pool.query(
-    `UPDATE users SET password_hash = $1, reset_token_hash = NULL, reset_expires = NULL, password_changed_at = now()
+    `UPDATE users SET password_hash = $1, reset_token_hash = NULL, reset_expires = NULL, password_changed_at = now(),
+       email_verified = true, verify_token_hash = NULL
      WHERE reset_token_hash = $2 AND reset_expires > now() RETURNING id`,
     [await bcrypt.hash(body.data.password, 10), sha(body.data.token)],
   )

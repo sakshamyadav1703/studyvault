@@ -1,0 +1,17 @@
+import { pool } from './db'
+
+// columns and tables added after db/schema.sql; safe to run on every start
+export async function migrate() {
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS handle TEXT UNIQUE,
+    ADD COLUMN IF NOT EXISTS headline TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS topics TEXT[] NOT NULL DEFAULT '{}',
+    ADD COLUMN IF NOT EXISTS verify_token_hash TEXT,
+    ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT true`)
+  // accounts that already existed stay verified; new ones must verify
+  await pool.query('ALTER TABLE users ALTER COLUMN email_verified SET DEFAULT false')
+  await pool.query(`CREATE TABLE IF NOT EXISTS feedback (
+    id SERIAL PRIMARY KEY, message TEXT NOT NULL, email TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now())`)
+}

@@ -1,37 +1,19 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { ArrowLeft, BookOpen, ChevronRight, Eye, FileText, Folder, FolderPlus, Globe, Link2, Lock, Pin, Plus, Trash2, UploadCloud } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronRight, Eye, FileText, Folder, FolderPlus, Globe, Link2, Lock, Pin, Trash2 } from "lucide-react";
 import ItemModal from "../components/ItemModal";
 import { all, api } from "../lib/api";
 import { addRecent, forget, isPinned, togglePin, type Item } from "../lib/local";
 
 type Row = Item & { created_at: string };
-type Dir = { id: string; name: string; item_count: number; created_at: string };
+import type { Dir } from "../components/folder/shared";
 
-const card = "rounded-3xl border bg-[var(--card)] p-5 sm:p-6";
-const input = "w-full border !bg-[var(--bg)] px-3.5 py-2.5 text-sm";
-const primary = "inline-flex items-center gap-1.5 rounded-full bg-[#5243c2] px-5 py-2.5 text-sm text-white disabled:opacity-50";
-const date = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+import { card, date, primary, Toggle } from "../components/folder/shared";
+import SubfolderList from "../components/folder/SubfolderList";
+import UploadForm from "../components/folder/UploadForm";
+import NewEntryForm from "../components/folder/NewEntryForm";
+
 const icons = { note: BookOpen, file: FileText, link: Link2 };
-
-async function saveExtra(res: { item: { id: string } }, form: HTMLFormElement) {
-  const data = new FormData(form);
-  const description = String(data.get("description") ?? "").trim();
-  const tags = String(data.get("tags") ?? "").split(",").map((t) => t.trim().slice(0, 30)).filter(Boolean).slice(0, 8);
-  const fail = (e: Error) => window.alert(`Saved, but description or tags failed: ${e.message}`);
-  if (description) await api(`/items/${res.item.id}`, { method: "PATCH", body: JSON.stringify({ description }) }).catch(fail);
-  if (tags.length) await api(`/items/${res.item.id}/tags`, { method: "PUT", body: JSON.stringify({ tags }) }).catch(fail);
-}
-
-function Toggle<T extends string>({ options, value, onPick }: { options: readonly T[]; value: T; onPick: (v: T) => void }) {
-  return (
-    <div className="inline-flex rounded-full border bg-[var(--bg)] p-1">
-      {options.map((o) => (
-        <button key={o} type="button" aria-pressed={value === o} onClick={() => onPick(o)} className={`rounded-full px-3 py-1 text-xs capitalize ${value === o ? "bg-[#5243c2] text-white" : "text-[var(--muted)]"}`}>{o}</button>
-      ))}
-    </div>
-  );
-}
 
 export default function FolderPage() {
   const { id } = useParams();
@@ -45,11 +27,8 @@ function FolderView({ id }: { id: string }) {
   const [newFolder, setNewFolder] = useState("");
   const [filter, setFilter] = useState<"all" | "note" | "file" | "link">("all");
   const [open, setOpen] = useState<string | null>(null);
-  const [mode, setMode] = useState<"note" | "link">("note");
   const [noteChoice, setNoteVis] = useState<"private" | "public">();
   const [fileChoice, setFileVis] = useState<"private" | "public">();
-  const [file, setFile] = useState<File | null>(null);
-  const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [, setPins] = useState(0);
@@ -86,35 +65,6 @@ function FolderView({ id }: { id: string }) {
     e.preventDefault();
     if (!newFolder.trim()) return;
     if (await run(() => api("/folders", { method: "POST", body: JSON.stringify({ name: newFolder.trim(), parentId: id }) }))) setNewFolder("");
-  }
-
-  function pick(f?: File) {
-    if (!f) return;
-    if (f.size > 10 * 1024 * 1024) return setError("File exceeds the 10 MB limit.");
-    setError("");
-    setFile(f);
-  }
-
-  async function upload(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!file) return setError("Choose a PDF or image file first.");
-    const form = e.currentTarget;
-    const body = new FormData();
-    const title = String(new FormData(form).get("title")).trim() || file.name.replace(/\.[^.]+$/, "");
-    body.append("title", title.slice(0, 150));
-    body.append("folderId", id);
-    body.append("visibility", fileVis);
-    body.append("file", file);
-    if (await run(async () => saveExtra(await api("/files", { method: "POST", body }), form))) { setFile(null); form.reset(); }
-  }
-
-  async function addEntry(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const data = new FormData(form);
-    const value = String(data.get("value"));
-    const body = { folderId: id, type: mode, title: data.get("title"), visibility: noteVis, ...(mode === "note" ? { content: value } : { linkUrl: value }) };
-    if (await run(async () => saveExtra(await api("/items", { method: "POST", body: JSON.stringify(body) }), form))) form.reset();
   }
 
   function toggleVisibility(i: Row) {
@@ -180,26 +130,7 @@ function FolderView({ id }: { id: string }) {
 
       <div className="grid items-start gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
-          {folders.length > 0 && (
-            <section>
-              <h2 className="mb-3 !font-sans text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Subfolders ({folders.length})</h2>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {folders.map((f) => (
-                  <article key={f.id} className="flex items-center gap-2 rounded-2xl border bg-[var(--card)] p-4">
-                    <Link to={`/folders/${f.id}`} state={{ name: f.name }} className="flex min-w-0 flex-1 items-center gap-3">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#edeafc] text-[#5243c2]"><Folder size={18} /></span>
-                      <span className="min-w-0 flex-1">
-                        <b className="block truncate text-sm">{f.name}</b>
-                        <span className="text-xs text-[var(--muted)]">{f.item_count} items • {date(f.created_at)}</span>
-                      </span>
-                      <ChevronRight size={16} />
-                    </Link>
-                    <button onClick={() => removeFolder(f)} aria-label={`Delete ${f.name}`} className="text-[var(--muted)] hover:text-rose-600"><Trash2 size={14} /></button>
-                  </article>
-                ))}
-              </div>
-            </section>
-          )}
+          <SubfolderList folders={folders} onRemove={removeFolder} />
 
           <section className={card}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -242,44 +173,8 @@ function FolderView({ id }: { id: string }) {
         </div>
 
         <div className="space-y-5 lg:col-span-5">
-          <form onSubmit={upload} onReset={() => setFile(null)} className={`${card} space-y-4`}>
-            <div>
-              <h2 className="font-serif text-lg">Upload PDF or Image</h2>
-              <p className="text-xs text-[var(--muted)]">Drag and drop a study file (max 10 MB)</p>
-            </div>
-            <input name="title" maxLength={150} placeholder="File title (optional)" className={input} />
-            <input name="description" maxLength={500} placeholder="Description (optional)" className={input} />
-            <input name="tags" maxLength={200} placeholder="Tags: exam-prep, dbms" className={input} />
-            <label onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
-              onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files[0]); }}
-              className={`block cursor-pointer rounded-2xl border-2 border-dashed p-5 text-center ${drag ? "border-[#5243c2] bg-[#edeafc]/60" : ""}`}>
-              <input type="file" accept=".pdf,.png,.jpg,.jpeg" className="sr-only" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
-              <UploadCloud size={28} className="mx-auto mb-2 text-[#5243c2]" />
-              <span className="block break-all text-sm font-medium">{file ? file.name : "Drop file here or click to browse"}</span>
-              <span className="text-xs text-[var(--muted)]">Supports PDF, PNG, JPG</span>
-            </label>
-            <div className="flex items-center justify-between gap-3">
-              <Toggle options={["private", "public"] as const} value={fileVis} onPick={setFileVis} />
-              <button disabled={busy} className={primary}><UploadCloud size={16} />Upload</button>
-            </div>
-          </form>
-
-          <form onSubmit={addEntry} className={`${card} space-y-4`}>
-            <div className="flex items-center justify-between">
-              <h2 className="font-serif text-lg">Add Note or Link</h2>
-              <Toggle options={["note", "link"] as const} value={mode} onPick={setMode} />
-            </div>
-            <input name="title" required maxLength={150} placeholder={mode === "note" ? "Note title" : "Resource title"} className={input} />
-            <input name="description" maxLength={500} placeholder="Description (optional)" className={input} />
-            <input name="tags" maxLength={200} placeholder="Tags: exam-prep, dbms" className={input} />
-            {mode === "note"
-              ? <textarea key="note" name="value" rows={4} maxLength={20000} placeholder="Write your study note…" className={input} />
-              : <input key="link" name="value" type="url" required placeholder="https://…" className={input} />}
-            <div className="flex items-center justify-between gap-3">
-              <Toggle options={["private", "public"] as const} value={noteVis} onPick={setNoteVis} />
-              <button disabled={busy} className={primary}><Plus size={16} />Save {mode}</button>
-            </div>
-          </form>
+          <UploadForm folderId={id} visibility={fileVis} onVisibility={setFileVis} busy={busy} run={run} onError={setError} />
+          <NewEntryForm folderId={id} visibility={noteVis} onVisibility={setNoteVis} busy={busy} run={run} />
         </div>
       </div>
 

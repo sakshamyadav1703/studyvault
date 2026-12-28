@@ -61,3 +61,17 @@ test('repeated wrong logins are blocked', async () => {
   for (let i = 0; i < 10; i++) await login('target@example.com', 'wrong-password')
   assert.equal((await login('target@example.com', 'wrong-password')).status, 429)
 })
+
+test('a new account cannot log in until the email and password are confirmed', async () => {
+  const account = { name: 'New', email: 'new@example.com', password: 'password123' }
+  const res = await api('POST', '/api/auth/signup', undefined, account)
+  assert.equal(res.body.token, undefined)
+  assert.equal((await login(account.email, account.password)).status, 403)
+
+  const token = 'b'.repeat(64)
+  await pool.query('UPDATE users SET verify_token_hash = $1 WHERE email = $2',
+    [createHash('sha256').update(token).digest('hex'), account.email])
+  assert.equal((await api('POST', '/api/auth/verify', undefined, { token, password: 'guess-guess' })).status, 400)
+  assert.equal((await api('POST', '/api/auth/verify', undefined, { token, password: account.password })).status, 200)
+  assert.equal((await login(account.email, account.password)).status, 200)
+})

@@ -9,6 +9,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
 
   if (user) return <Navigate to="/home" replace />;
 
@@ -17,7 +18,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
     setError("");
     setBusy(true);
     try {
-      await authenticate(mode, form);
+      setNotice((await authenticate(mode, form)) || "");
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -47,6 +48,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
       ))}
       {mode === "signup" && <p className="text-xs text-[var(--muted)]">Password: at least 8 characters</p>}
       {error && <p className="text-red-600">{error}</p>}
+      {notice && <p className="text-green-600">{notice}</p>}
       <button disabled={busy} className="rounded bg-blue-600 p-2 text-white disabled:opacity-50">
         {busy ? "Please wait..." : mode === "login" ? "Log in" : "Sign up"}
       </button>

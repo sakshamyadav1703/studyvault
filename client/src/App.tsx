@@ -7,6 +7,8 @@ import FeedbackAdmin from "./pages/FeedbackAdmin";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ResetPage from "./pages/ResetPage";
+import AskPage from "./pages/AskPage";
+import VerifyPage from "./pages/VerifyPage";
 import AuthPage from "./pages/AuthPage";
 import Dashboard from "./pages/Dashboard";
 import FolderPage from "./pages/FolderPage";
@@ -33,6 +35,8 @@ export default function App() {
           <Route path="/library" element={<ProtectedRoute><Library /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/u/:handle" element={<Profile />} />
+          <Route path="/ask" element={<ProtectedRoute><AskPage /></ProtectedRoute>} />
+          <Route path="/verify-email" element={<VerifyPage />} />
           <Route path="/search" element={<SearchPage />} />
           </Route>
         </Routes>

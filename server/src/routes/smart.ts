@@ -48,7 +48,16 @@ router.get('/', async (req, res) => {
     return res.status(503).json({ message: 'AI search is not set up' })
 
   try {
-    // sirf naye ya badle hue items ke embeddings banao
+    res.json({ items: await closest(userId, q, 10) })
+  } catch (err) {
+    console.error(err)
+    res.status(502).json({ message: 'AI search is not working right now' })
+  }
+})
+
+// the user's own items that are closest in meaning to q
+export async function closest(userId: string, q: string, limit: number) {
+  // sirf naye ya badle hue items ke embeddings banao
     const stale = await pool.query(
       `${DOCS} SELECT d.id, d.doc, md5(d.doc) AS hash FROM docs d
        LEFT JOIN item_embeddings e ON e.item_id = d.id
@@ -69,14 +78,10 @@ router.get('/', async (req, res) => {
     const [vector] = await embed([`task: search result | query: ${q}`])
     const result = await pool.query(
       `${DOCS} SELECT ${COLS} FROM docs d JOIN item_embeddings e ON e.item_id = d.id
-       ORDER BY e.embedding <=> $2::vector LIMIT 10`,
-      [userId, vector],
+       ORDER BY e.embedding <=> $2::vector LIMIT $3`,
+      [userId, vector, limit],
     )
-    res.json({ items: result.rows })
-  } catch (err) {
-    console.error(err)
-    res.status(502).json({ message: 'AI search is not working right now' })
-  }
-})
+  return result.rows
+}
 
 export default router

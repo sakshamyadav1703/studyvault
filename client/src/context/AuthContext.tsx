@@ -6,7 +6,7 @@ type User = { id: number; name?: string; email: string };
 type AuthType = {
   user: User | null;
   loading: boolean;
-  authenticate: (mode: "login" | "signup" | "google", body: object) => Promise<void>;
+  authenticate: (mode: "login" | "signup" | "google" | "verify", body: object) => Promise<string | void>;
   logout: () => void;
 };
 
@@ -25,11 +25,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
-  async function authenticate(mode: "login" | "signup" | "google", body: object) {
+  async function authenticate(mode: "login" | "signup" | "google" | "verify", body: object) {
     const data = await api(`/auth/${mode}`, {
       method: "POST",
       body: JSON.stringify(body),
     });
+    if (!data.token) return data.message as string; // signup: waiting for email
     localStorage.setItem("token", data.token);
     const me = await api("/auth/me");
     setUser(me.user ?? me);

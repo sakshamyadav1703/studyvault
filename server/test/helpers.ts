@@ -21,10 +21,7 @@ export async function start() {
   for (const file of ['schema', 'auth-update', 'ai-search']) {
     await pool.query(readFileSync(`db/${file}.sql`, 'utf8'))
   }
-  // same columns that src/index.ts adds on startup
-  await pool.query(`ALTER TABLE users ADD COLUMN password_changed_at TIMESTAMPTZ, ADD COLUMN handle TEXT UNIQUE,
-    ADD COLUMN headline TEXT NOT NULL DEFAULT '', ADD COLUMN bio TEXT NOT NULL DEFAULT '',
-    ADD COLUMN topics TEXT[] NOT NULL DEFAULT '{}'`)
+  await (await import('../src/migrate')).migrate()
   server = app.listen(0)
   base = `http://localhost:${(server.address() as AddressInfo).port}`
 }
@@ -47,7 +44,10 @@ export async function api(method: string, path: string, token?: string, body?: u
   return { status: res.status, body: text ? JSON.parse(text) : null }
 }
 
+// signs up, marks the email verified, and logs in
 export async function signup(email: string) {
-  const res = await api('POST', '/api/auth/signup', undefined, { name: 'Test User', email, password: 'password123' })
+  await api('POST', '/api/auth/signup', undefined, { name: 'Test User', email, password: 'password123' })
+  await pool.query('UPDATE users SET email_verified = true WHERE email = $1', [email])
+  const res = await api('POST', '/api/auth/login', undefined, { email, password: 'password123' })
   return res.body.token as string
 }
