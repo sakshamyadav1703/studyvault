@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
+import Preview from "../components/Preview";
 
 type Result = {
   id: string;
@@ -98,8 +99,11 @@ export default function SearchPage() {
                 className="break-all text-blue-600">{i.link_url}</a>
             )}
             {i.type === "file" && (
-              <button onClick={() => download(i.id)} className="text-blue-600">⬇ Download</button>
-            )}
+  <>
+    <Preview id={i.id} title={i.title} />
+    <button onClick={() => download(i.id)} className="text-blue-600">⬇ Download</button>
+  </>
+)}
           </li>
         ))}
       </ul>
