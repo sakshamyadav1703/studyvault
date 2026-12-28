@@ -19,6 +19,7 @@ import { rateLimit } from 'express-rate-limit'
 dotenv.config()
 
 export const app = express()
+app.set('trust proxy', 1) // Required behind Render / Vercel rewrite proxy so express-rate-limit reads client IPs cleanly
 const normalizeOrigin = (url: string) => url.trim().replace(/\/+$/, '')
 const allowedOrigins = (process.env.CLIENT_URL ?? '')
   .split(',')

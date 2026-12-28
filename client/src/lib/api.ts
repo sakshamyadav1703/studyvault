@@ -20,6 +20,12 @@ export async function api(path: string, options: RequestInit = {}) {
   });
 
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.error || data.message || "Request failed"), { status: res.status });
+  if (!res.ok) {
+    const fallback =
+      res.status === 502 || res.status === 503 || res.status === 504
+        ? "Server is waking up. Please wait a few seconds and try again."
+        : `Request failed (HTTP ${res.status})`;
+    throw Object.assign(new Error(data.error || data.message || fallback), { status: res.status });
+  }
   return data;
 }
