@@ -4,7 +4,13 @@ export type Item = {
   visibility?: "private" | "public"; star_count?: number; owner_name?: string; tags?: string[];
 };
 // Pinned and recent are saved in this browser only
-const owner = () => (localStorage.getItem("token") ?? "").slice(-24);
+// userId se key banti hai, taaki dobara login par pins na khoyein
+const owner = () => {
+  try {
+    const part = (localStorage.getItem("token") ?? "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return String(JSON.parse(atob(part)).userId);
+  } catch { return "guest"; }
+};
 export const read = (key: string): Item[] => {
   try { return JSON.parse(localStorage.getItem(`${key}:${owner()}`) ?? "[]"); } catch { return []; }
 };
@@ -20,3 +26,14 @@ export const addRecent = (item: Item) => write("recent", [item, ...read("recent"
 export function forget(id: string) {
   for (const key of ["pinned", "recent"]) write(key, read(key).filter((i) => i.id !== id));
 }
+
+export const readSearches = (): string[] => {
+  try { return JSON.parse(localStorage.getItem(`searches:${owner()}`) ?? "[]"); } catch { return []; }
+};
+export function addSearch(q: string) {
+  const term = q.trim();
+  if (term.length < 2) return;
+  const rest = readSearches().filter((s) => s.toLowerCase() !== term.toLowerCase());
+  localStorage.setItem(`searches:${owner()}`, JSON.stringify([term, ...rest].slice(0, 6)));
+}
+export const clearSearches = () => localStorage.removeItem(`searches:${owner()}`);

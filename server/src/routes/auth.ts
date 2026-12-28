@@ -125,6 +125,24 @@ router.post('/reset', async (req, res) => {
   res.json({ message: 'Password updated' })
 })
 
+router.get('/profile', requireAuth, async (_req, res) => {
+  const result = await pool.query(
+    `SELECT u.name, u.email, u.created_at,
+       u.google_id IS NOT NULL AS has_google, u.password_hash IS NOT NULL AS has_password,
+       (SELECT count(*)::int FROM folders WHERE owner_id = u.id) AS folders,
+       count(i.id) FILTER (WHERE i.type = 'note')::int AS notes,
+       count(i.id) FILTER (WHERE i.type = 'link')::int AS links,
+       count(i.id) FILTER (WHERE i.type = 'file')::int AS files,
+       count(i.id) FILTER (WHERE i.visibility = 'public')::int AS public_items,
+       coalesce(sum(i.star_count), 0)::int AS stars
+     FROM users u LEFT JOIN items i ON i.owner_id = u.id
+     WHERE u.id = $1 GROUP BY u.id`,
+    [res.locals.userId],
+  )
+  if (!result.rows[0]) return res.status(404).json({ message: 'User not found' })
+  res.json({ profile: result.rows[0] })
+})
+
 router.get('/me', requireAuth, async (_req, res) => {
   const result = await pool.query('SELECT id, name, email FROM users WHERE id = $1', [
     res.locals.userId,

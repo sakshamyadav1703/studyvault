@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { api } from "../lib/api";
+import RecentSearches from "../components/RecentSearches";
+import { addSearch, read } from "../lib/local";
 import ItemCard from "../components/ItemCard";
 
 type Item = {
@@ -50,6 +52,12 @@ export default function Library() {
   const tags = [...new Set([...items.flatMap((i) => i.tags), ...(tag === "all" ? [] : [tag])])].sort();
   const select = "rounded-xl border bg-[var(--card)] px-3.5 py-2.5 text-sm";
 
+  const pinnedIds = new Set(read("pinned").map((i) => i.id));
+  const groups = [
+    ["Pinned", shown.filter((i) => pinnedIds.has(i.id))],
+    [pinnedIds.size ? "Other items" : "", shown.filter((i) => !pinnedIds.has(i.id))],
+  ] as const;
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <div>
@@ -59,7 +67,7 @@ export default function Library() {
       <div className="flex flex-col gap-3 md:flex-row">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input autoFocus value={q} maxLength={100} placeholder="Search your library…" onChange={(e) => setQ(e.target.value)} className="w-full !pl-10 text-sm" />
+          <input autoFocus value={q} onBlur={() => addSearch(q)} onKeyDown={(e) => e.key === "Enter" && addSearch(q)} maxLength={100} placeholder="Search your library…" onChange={(e) => setQ(e.target.value)} className="w-full !pl-10 text-sm" />
         </div>
         <select aria-label="Type" value={type} onChange={(e) => setType(e.target.value)} className={select}>
           <option value="all">All types</option><option value="note">Notes</option><option value="link">Links</option><option value="pdf">PDFs</option><option value="image">Images</option>
@@ -72,12 +80,18 @@ export default function Library() {
         </select>
         <button onClick={() => setAiQuery(q)} disabled={!q.trim()} className="rounded-xl bg-[#5243c2] px-4 py-2 text-sm text-white disabled:opacity-50">AI search</button>
       </div>
+      {!q && <RecentSearches onPick={setQ} />}
       {ai && <p className="text-sm">Top results by meaning</p>}
       {error && <p className="text-red-600">{error}</p>}
       {!error && shown.length === 0 && <p className="text-[var(--muted)]">No items match your search.</p>}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {shown.map((i) => <ItemCard key={i.id} item={i} onChange={() => setVersion((v) => v + 1)} />)}
-      </div>
+      {groups.map(([title, list]) => list.length > 0 && (
+        <section key={title || "all"} className="space-y-3">
+          {title && <h2 className="text-xl font-semibold">{title}</h2>}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {list.map((i) => <ItemCard key={i.id} item={i} onChange={() => setVersion((v) => v + 1)} />)}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

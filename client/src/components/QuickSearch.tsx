@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Search, X } from "lucide-react";
+import RecentSearches from "./RecentSearches";
+import { addSearch } from "../lib/local";
 import ItemCard from "./ItemCard";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
@@ -31,8 +33,9 @@ export default function QuickSearch({ onClose }: { onClose: () => void }) {
         <div className="space-y-4 p-6">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input autoFocus value={q} maxLength={100} onChange={(e) => setQ(e.target.value)} placeholder="Jump to a note, link, or file…" className="w-full !py-2.5 !pl-10 text-sm" />
+            <input autoFocus value={q} onBlur={() => addSearch(q)} onKeyDown={(e) => e.key === "Enter" && addSearch(q)} maxLength={100} onChange={(e) => setQ(e.target.value)} placeholder="Jump to a note, link, or file…" className="w-full !py-2.5 !pl-10 text-sm" />
           </div>
+          {!q && <RecentSearches onPick={setQ} />}
           <div className="max-h-72 space-y-1 overflow-y-auto">
             {items?.slice(0, 8).map((i) => <ItemCard key={i.id} item={i} compact />)}
             {error && <p className="text-red-600">{error}</p>}

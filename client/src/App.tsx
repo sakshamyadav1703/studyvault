@@ -9,6 +9,7 @@ import AuthPage from "./pages/AuthPage";
 import Dashboard from "./pages/Dashboard";
 import FolderPage from "./pages/FolderPage";
 import Library from "./pages/Library";
+import Profile from "./pages/Profile";
 import SearchPage from "./pages/SearchPage";
 
 
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="/home" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/folders/:id" element={<ProtectedRoute><FolderPage /></ProtectedRoute>} />
           <Route path="/library" element={<ProtectedRoute><Library /></ProtectedRoute>} />
+          <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/search" element={<SearchPage />} />
           </Route>
         </Routes>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { ArrowRight, BookOpen, Compass, Home, Library, LogOut, Moon, Search, Sun } from "lucide-react";
+import { ArrowRight, BookOpen, Compass, Home, Library, LogOut, Moon, Search, Sun, User } from "lucide-react";
 import QuickSearch from "./QuickSearch";
 import { useAuth } from "../context/AuthContext";
 
@@ -54,6 +54,7 @@ export default function Layout() {
               </>
             )}
             <button onClick={() => setDark(!dark)} aria-label="Toggle theme" className="p-2 rounded-full border bg-[var(--card)] text-slate-600 dark:text-slate-300">{dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}</button>
+            {user && <Link to="/profile" aria-label="Profile" title="Profile" className="rounded-full border bg-[var(--card)] p-2"><User className="h-4 w-4" /></Link>}
             {user ? (
               <button onClick={logout} title="Log out" className="p-2 text-slate-500"><LogOut className="w-4 h-4" /></button>
             ) : (
