@@ -29,7 +29,7 @@ export default function ItemCard({ item, onStar, starred, compact, onChange }: {
   }
 
   const modal = open && (
-    <ItemModal item={item} onClose={() => setOpen(false)} pinned={pinned}
+    <ItemModal onSaved={onChange} item={item} onClose={() => setOpen(false)} pinned={pinned}
       onTogglePin={() => { setPinned(togglePin(item)); onChange?.(); }}
       onToggleVisibility={onChange ? () => manage(false) : undefined} />
   );

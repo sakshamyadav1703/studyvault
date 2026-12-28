@@ -25,8 +25,9 @@ router.post('/', async (req, res) => {
   if (!body.success) return res.status(400).json({ message: 'Invalid input' })
 
   const result = await pool.query(
-    `INSERT INTO folders (owner_id, parent_id, name)
-     SELECT $1::uuid, $2::uuid, $3::text
+    `INSERT INTO folders (owner_id, parent_id, name, visibility)
+     SELECT $1::uuid, $2::uuid, $3::text,
+       COALESCE((SELECT visibility FROM folders WHERE id = $2::uuid AND owner_id = $1::uuid), 'private')
      WHERE $2::uuid IS NULL
         OR EXISTS (SELECT 1 FROM folders WHERE id = $2::uuid AND owner_id = $1::uuid)
      RETURNING *`,
@@ -57,11 +58,11 @@ router.get('/', async (req, res) => {
 router.get('/all', async (_req, res) => {
   const result = await pool.query(
     `WITH RECURSIVE tree AS (
-       SELECT id, name::text AS name FROM folders WHERE owner_id = $1 AND parent_id IS NULL
+       SELECT id, name::text AS name, visibility FROM folders WHERE owner_id = $1 AND parent_id IS NULL
        UNION ALL
-       SELECT f.id, t.name || ' / ' || f.name FROM folders f JOIN tree t ON f.parent_id = t.id
+       SELECT f.id, t.name || ' / ' || f.name, f.visibility FROM folders f JOIN tree t ON f.parent_id = t.id
      )
-     SELECT id, name FROM tree ORDER BY name`,
+     SELECT id, name, visibility FROM tree ORDER BY name`,
     [res.locals.userId],
   )
   res.json({ folders: result.rows })
@@ -75,7 +76,16 @@ router.get('/:id', async (req, res) => {
     [id.data, res.locals.userId],
   )
   if (!result.rows[0]) return res.status(404).json({ message: 'Folder not found' })
-  res.json({ folder: result.rows[0] })
+  const parents = await pool.query(
+    `WITH RECURSIVE up AS (
+       SELECT id, parent_id, name, 0 AS depth FROM folders WHERE id = $1 AND owner_id = $2
+       UNION ALL
+       SELECT f.id, f.parent_id, f.name, up.depth + 1 FROM folders f JOIN up ON f.id = up.parent_id
+     )
+     SELECT id, name FROM up WHERE depth > 0 ORDER BY depth DESC`,
+    [id.data, res.locals.userId],
+  )
+  res.json({ folder: { ...result.rows[0], parents: parents.rows } })
 })
 
 // UPDATE: visibility badle to is folder ke items bhi badlenge

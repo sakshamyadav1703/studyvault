@@ -94,6 +94,8 @@ export default function Landing() {
                   </h3>
                 </div>
 
+                <p className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">Example library</p>
+
                 {/* DSA & Algorithms folder row */}
                 <button
                   onClick={() => navigate('/signup')}

@@ -99,7 +99,7 @@ router.get('/mine', async (req, res) => {
             OR EXISTS (SELECT 1 FROM item_tags it JOIN tags t ON t.id = it.tag_id
                        WHERE it.item_id = i.id AND t.name ILIKE $2))
      ORDER BY i.created_at DESC, i.id
-     LIMIT 50`,
+     LIMIT 500`,
     [res.locals.userId, pattern],
   )
   res.json({ items: result.rows })

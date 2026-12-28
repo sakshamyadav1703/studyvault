@@ -71,7 +71,7 @@ export default function Profile() {
   }
 
   const stats = [
-    ["Total notes", items.length, BookOpen, "bg-[#edeafc] text-[#5243c2] dark:bg-[#2a2456]"],
+    ["Total items", items.length, BookOpen, "bg-[#edeafc] text-[#5243c2] dark:bg-[#2a2456]"],
     ["Stars earned", items.reduce((n, i) => n + i.star_count, 0), Star, "bg-[#fef6e0] text-[#9a6700] dark:bg-amber-950/60"],
     ["Public sheets", published.length, Globe, "bg-[#e6f7f0] text-[#157347] dark:bg-emerald-950/60"],
     ...(own ? [["Study streak", `${streak} ${streak === 1 ? "day" : "days"}`, Flame, "bg-rose-500/10 text-rose-600"] as const] : []),

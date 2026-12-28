@@ -46,15 +46,18 @@ function FolderView({ id }: { id: string }) {
   const [filter, setFilter] = useState<"all" | "note" | "file" | "link">("all");
   const [open, setOpen] = useState<string | null>(null);
   const [mode, setMode] = useState<"note" | "link">("note");
-  const [noteVis, setNoteVis] = useState<"private" | "public">("private");
-  const [fileVis, setFileVis] = useState<"private" | "public">("private");
+  const [noteChoice, setNoteVis] = useState<"private" | "public">();
+  const [fileChoice, setFileVis] = useState<"private" | "public">();
   const [file, setFile] = useState<File | null>(null);
   const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [, setPins] = useState(0);
 
-  const [info, setInfo] = useState<{ name: string; visibility: "private" | "public" }>();
+  const [info, setInfo] = useState<{ name: string; visibility: "private" | "public"; parents: { id: string; name: string }[] }>();
+  // new things follow the folder unless the user picks otherwise
+  const noteVis = noteChoice ?? info?.visibility ?? "private";
+  const fileVis = fileChoice ?? info?.visibility ?? "private";
 
   const load = useCallback(() => {
     api(`/folders/${id}`).then((d) => setInfo(d.folder)).catch((e) => setError(e.message));
@@ -149,9 +152,15 @@ function FolderView({ id }: { id: string }) {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <nav className="mb-2 flex items-center gap-1.5 text-xs text-[var(--muted)]">
+          <nav className="mb-2 flex flex-wrap items-center gap-1.5 text-xs text-[var(--muted)]">
             <Link to="/home" className="inline-flex items-center gap-1"><ArrowLeft size={14} />Home</Link>
             <ChevronRight size={14} />
+            {info?.parents.map((p) => (
+              <span key={p.id} className="contents">
+                <Link to={`/folders/${p.id}`} state={{ name: p.name }}>{p.name}</Link>
+                <ChevronRight size={14} />
+              </span>
+            ))}
             <span className="font-medium">{name}</span>
           </nav>
           <h1 className="flex items-center gap-2.5 font-serif text-3xl"><Folder size={28} className="text-[#5243c2]" />{name}</h1>

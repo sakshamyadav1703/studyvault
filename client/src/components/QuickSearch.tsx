@@ -12,6 +12,7 @@ export default function QuickSearch({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState("");
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState("");
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -21,7 +22,7 @@ export default function QuickSearch({ onClose }: { onClose: () => void }) {
         .catch((err) => !ignore && setError(err.message));
     }, 200);
     return () => { ignore = true; clearTimeout(timer); };
-  }, [q, user]);
+  }, [q, user, version]);
 
   return (
     <div className="fixed inset-0 z-[45] flex items-center justify-center bg-slate-900/45 p-4" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -37,7 +38,7 @@ export default function QuickSearch({ onClose }: { onClose: () => void }) {
           </div>
           {!q && <RecentSearches onPick={setQ} />}
           <div className="max-h-72 space-y-1 overflow-y-auto">
-            {items?.slice(0, 8).map((i) => <ItemCard key={i.id} item={i} compact />)}
+            {items?.slice(0, 8).map((i) => <ItemCard key={i.id} item={i} compact onChange={user ? () => setVersion((v) => v + 1) : undefined} />)}
             {error && <p className="text-red-600">{error}</p>}
             {!error && items?.length === 0 && <p className="py-6 text-center text-sm text-slate-400">No matching items found.</p>}
           </div>

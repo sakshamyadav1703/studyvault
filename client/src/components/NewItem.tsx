@@ -6,8 +6,10 @@ export type Kind = "folder" | "note" | "link" | "file";
 const names = { folder: "New Folder", note: "New Note", link: "New Link", file: "Upload File" };
 
 export default function NewItem({ kind, onClose, onSaved }: { kind: Kind; onClose: () => void; onSaved: () => void }) {
-  const [folders, setFolders] = useState<{ id: string; name: string }[]>([]);
-  const [isPublic, setPublic] = useState(false);
+  const [folders, setFolders] = useState<{ id: string; name: string; visibility: string }[]>([]);
+  const [folderId, setFolderId] = useState("");
+  const [choice, setPublic] = useState<boolean>();
+  const isPublic = choice ?? folders.find((f) => f.id === folderId)?.visibility === "public";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -58,7 +60,7 @@ export default function NewItem({ kind, onClose, onSaved }: { kind: Kind; onClos
         <input name="title" autoFocus required maxLength={kind === "folder" ? 100 : 150} placeholder={kind === "folder" ? "Folder name" : "Title"} className={input} />
         {kind !== "folder" && (
           <>
-            <select name="folderId" required className={input} defaultValue="">
+            <select name="folderId" required className={input} value={folderId} onChange={(e) => setFolderId(e.target.value)}>
               <option value="" disabled>{folders.length ? "Choose folder" : "Create a folder first"}</option>
               {folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>

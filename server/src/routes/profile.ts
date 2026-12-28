@@ -25,7 +25,7 @@ router.get('/', requireAuth, async (_req, res) => {
      WHERE id = $1 AND handle IS NULL`, [id])
   const [user, items, starred, activity] = await Promise.all([
     pool.query('SELECT name, handle, headline, bio, topics FROM users WHERE id = $1', [id]),
-    pool.query(`${ITEMS} WHERE i.owner_id = $1 ORDER BY i.created_at DESC LIMIT 200`, [id]),
+    pool.query(`${ITEMS} WHERE i.owner_id = $1 ORDER BY i.created_at DESC LIMIT 5000`, [id]),
     pool.query(`${ITEMS} JOIN stars s ON s.item_id = i.id WHERE s.user_id = $1 AND (i.visibility = 'public' OR i.owner_id = $1) ORDER BY s.created_at DESC LIMIT 50`, [id]),
     pool.query(`SELECT to_char(created_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD') AS day, count(*)::int AS count
                 FROM items WHERE owner_id = $1 AND created_at > now() - interval '120 days' GROUP BY 1`, [id]),
