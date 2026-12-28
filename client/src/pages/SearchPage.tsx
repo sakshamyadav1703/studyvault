@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import type { FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
-import Preview from "../components/Preview";
+import { Search } from "lucide-react";
+import ItemCard from "../components/ItemCard";
 
 type Result = {
   id: string;
@@ -34,15 +34,11 @@ export default function SearchPage() {
     }
   }, []);
 
-  // page khulte hi saare public items
+  // typing rukne par search
   useEffect(() => {
-    search("");
-  }, [search]);
-
-  function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    search(q);
-  }
+    const timer = setTimeout(() => search(q), 250);
+    return () => clearTimeout(timer);
+  }, [q, search]);
 
   async function toggleStar(id: string) {
     if (!user) return navigate("/login");
@@ -59,54 +55,25 @@ export default function SearchPage() {
     }
   }
 
-  async function download(id: string) {
-    try {
-      const data = await api(`/files/${id}`);
-      window.location.assign(data.url);
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  }
 
   return (
-    <div className="mx-auto max-w-xl p-6">
-      <Link to="/" className="text-blue-600">← Dashboard</Link>
-      <h1 className="my-3 text-2xl font-bold">🔍 Public notes search</h1>
-
-      <form onSubmit={handleSubmit} className="flex gap-2">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-widest text-[#1f7a53] dark:text-[#6ee7b7]">Community Library</p>
+        <h1 className="mt-1 font-serif text-3xl sm:text-4xl font-semibold">Explore public study notes</h1>
+        <p className="mt-1 text-sm text-[var(--muted)]">Browse shared notes, cheat sheets, and curated links published by learners everywhere.</p>
+      </div>
+      <div className="relative max-w-xl">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
         <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={100}
-          placeholder="Search: DBMS, OS..." className="flex-1 rounded border p-2" />
-        <button className="rounded bg-blue-600 px-4 text-white">Search</button>
-      </form>
-
-      {error && <p className="mt-2 text-red-600">{error}</p>}
-      {items.length === 0 && <p className="mt-4">No results found.</p>}
-
-      <ul className="mt-4 space-y-2">
-        {items.map((i) => (
-          <li key={i.id} className="rounded border p-3">
-            <div className="flex justify-between">
-              <b>{i.title}</b>
-              <button onClick={() => toggleStar(i.id)}>
-                {starred[i.id] ? "★" : "☆"} {i.star_count}
-              </button>
-            </div>
-            <p className="text-sm text-gray-500">by {i.owner_name}</p>
-            {i.description && <p>{i.description}</p>}
-            {i.type === "note" && <p className="whitespace-pre-wrap">{i.content}</p>}
-            {i.type === "link" && (
-              <a href={i.link_url ?? "#"} target="_blank" rel="noreferrer"
-                className="break-all text-blue-600">{i.link_url}</a>
-            )}
-            {i.type === "file" && (
-  <>
-    <Preview id={i.id} title={i.title} />
-    <button onClick={() => download(i.id)} className="text-blue-600">⬇ Download</button>
-  </>
-)}
-          </li>
-        ))}
-      </ul>
+          placeholder="Search public materials (e.g. biology, calculus, big-o)…"
+          className="w-full !rounded-2xl !py-3 !pl-10 text-sm" />
+      </div>
+      {error && <p className="text-red-600">{error}</p>}
+      {!error && items.length === 0 && <p className="text-[var(--muted)]">No results found.</p>}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((i) => <ItemCard key={i.id} item={i} starred={starred[i.id]} onStar={() => toggleStar(i.id)} />)}
+      </div>
     </div>
   );
 }

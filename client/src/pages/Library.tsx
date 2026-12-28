@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Search } from "lucide-react";
 import { api } from "../lib/api";
-import Preview from "../components/Preview";
+import ItemCard from "../components/ItemCard";
 
 type Item = {
   id: string;
@@ -20,6 +20,9 @@ export default function Library() {
   const ai = aiQuery !== "" && aiQuery === q;
   const [items, setItems] = useState<Item[]>([]);
   const [error, setError] = useState("");
+  const [type, setType] = useState("all");
+  const [vis, setVis] = useState("all");
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let ignore = false; // purana response naye ko overwrite na kare
@@ -36,50 +39,37 @@ export default function Library() {
       ignore = true;
       clearTimeout(timer);
     };
-  }, [q, ai]);
+  }, [q, ai, version]);
 
-  async function download(id: string) {
-    try {
-      const data = await api(`/files/${id}`);
-      window.location.assign(data.url);
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  }
+  const shown = items.filter((i) => (type === "all" || i.type === type) && (vis === "all" || i.visibility === vis));
 
+
+  const select = "rounded-xl border bg-[var(--card)] px-3.5 py-2.5 text-sm";
   return (
-    <div className="mx-auto max-w-xl p-6">
-      <Link to="/" className="text-blue-600">Home</Link>
-      <h1 className="my-3 text-2xl font-bold">My Library</h1>
-      <input autoFocus value={q} maxLength={100} placeholder="Search your notes..."
-        onChange={(e) => setQ(e.target.value)} className="w-full rounded border p-2" />
-      <button onClick={() => setAiQuery(q)} disabled={!q.trim()}
-        className="mt-2 rounded bg-purple-600 px-4 py-2 text-white disabled:opacity-50">
-        ✨ AI search
-      </button>
-      {ai && <p className="mt-2 text-sm">Top results by meaning</p>}
-      {error && <p className="mt-2 text-red-600">{error}</p>}
-      {!error && items.length === 0 && <p className="mt-4">Nothing found.</p>}
-      <ul className="mt-4 space-y-2">
-        {items.map((i) => (
-          <li key={i.id} className="rounded border p-3">
-            <b>{i.title} ({i.visibility})</b>
-            <div>
-              <Link to={`/folders/${i.folder_id}`} state={{ name: i.folder_name }}
-                className="text-sm text-blue-600">📁 {i.folder_name}</Link>
-            </div>
-            {i.type === "note" && <p className="line-clamp-3 whitespace-pre-wrap">{i.content}</p>}
-            {i.type === "link" && (
-              <a href={i.link_url ?? "#"} target="_blank" rel="noreferrer"
-                className="break-all text-blue-600">{i.link_url}</a>
-            )}
-            {i.type === "file" && <Preview id={i.id} title={i.title} />}
-            {i.type === "file" && (
-              <button onClick={() => download(i.id)} className="text-blue-600">⬇ Download</button>
-            )}
-          </li>
-        ))}
-      </ul>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div>
+        <h1 className="font-serif text-3xl font-semibold">My Library</h1>
+        <p className="mt-1 text-sm text-[var(--muted)]">Filter across all your notes, links, and uploaded files.</p>
+      </div>
+      <div className="flex flex-col gap-3 md:flex-row">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input autoFocus value={q} maxLength={100} placeholder="Search your library…" onChange={(e) => setQ(e.target.value)} className="w-full !pl-10 text-sm" />
+        </div>
+        <select aria-label="Type" value={type} onChange={(e) => setType(e.target.value)} className={select}>
+          <option value="all">All types</option><option value="note">Notes</option><option value="link">Links</option><option value="file">Files</option>
+        </select>
+        <select aria-label="Visibility" value={vis} onChange={(e) => setVis(e.target.value)} className={select}>
+          <option value="all">All visibility</option><option value="private">Private only</option><option value="public">Public only</option>
+        </select>
+        <button onClick={() => setAiQuery(q)} disabled={!q.trim()} className="rounded-xl bg-[#5243c2] px-4 py-2 text-sm text-white disabled:opacity-50">AI search</button>
+      </div>
+      {ai && <p className="text-sm">Top results by meaning</p>}
+      {error && <p className="text-red-600">{error}</p>}
+      {!error && shown.length === 0 && <p className="text-[var(--muted)]">No items match your search.</p>}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {shown.map((i) => <ItemCard key={i.id} item={i} onChange={() => setVersion((v) => v + 1)} />)}
+      </div>
     </div>
   );
 }

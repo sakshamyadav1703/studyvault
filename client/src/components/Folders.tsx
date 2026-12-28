@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { api } from "../lib/api";
+import { Folder } from "lucide-react";
 import { Link } from "react-router-dom";
 
 type Folder = { id: string; name: string };
@@ -61,7 +62,7 @@ export default function Folders({ parentId }: { parentId?: string }) {
       <ul className="folder-grid">
         {folders.map((f) => (
           <li key={f.id} className="flex justify-between rounded border p-3">
-           <Link to={`/folders/${f.id}`} state={{ name: f.name }}>📁 {f.name}</Link>
+           <Link to={`/folders/${f.id}`} state={{ name: f.name }}><span className="mr-3 inline-grid h-10 w-10 place-items-center rounded-xl bg-[#ece9fc] align-middle text-[#5243c2]"><Folder size={20} /></span>{f.name}</Link>
             <button onClick={() => deleteFolder(f.id)} className="text-red-600">
               Delete
             </button>
