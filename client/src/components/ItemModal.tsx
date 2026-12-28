@@ -8,7 +8,7 @@ type Props = { item: Item; onClose: () => void; pinned: boolean; onTogglePin: ()
 const btn = "rounded-xl border bg-[var(--bg)] p-2";
 
 export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggleVisibility }: Props) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const [file, setFile] = useState<{ url: string; type: string } | null>(null);
   const [error, setError] = useState("");
 
@@ -46,8 +46,8 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
 
   const Icon = item.type === "file" ? FileText : item.type === "note" ? Eye : Link2;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a1a2e]/50 p-3 backdrop-blur-sm sm:p-6" onClick={onClose} role="dialog" aria-modal="true" aria-label={item.title}>
-      <div onClick={(e) => e.stopPropagation()} className={`flex w-full flex-col overflow-hidden rounded-3xl border bg-[var(--bg)] shadow-2xl ${expanded ? "h-[90vh] max-w-6xl" : `max-h-[85vh] max-w-3xl ${item.type === "file" ? "h-[85vh]" : ""}`}`}>
+    <div className={`fixed inset-0 z-50 flex items-center justify-center bg-[#1a1a2e]/50 backdrop-blur-sm ${expanded ? "" : "p-3 sm:p-6"}`} onClick={onClose} role="dialog" aria-modal="true" aria-label={item.title}>
+      <div onClick={(e) => e.stopPropagation()} className={`flex w-full flex-col overflow-hidden bg-[var(--bg)] shadow-2xl ${expanded ? "h-dvh max-w-none" : `rounded-3xl border max-h-[85vh] max-w-3xl ${item.type === "file" ? "h-[85vh]" : ""}`}`}>
         <div className="flex items-start justify-between gap-4 border-b bg-[var(--card)] px-6 py-4">
           <div className="min-w-0">
             <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-[#edeafc] px-2 py-0.5 text-xs font-medium capitalize text-[#5243c2]"><Icon size={12} />{item.type}</span>
