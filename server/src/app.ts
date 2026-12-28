@@ -19,18 +19,26 @@ import { rateLimit } from 'express-rate-limit'
 dotenv.config()
 
 export const app = express()
+const normalizeOrigin = (url: string) => url.trim().replace(/\/+$/, '')
 const allowedOrigins = (process.env.CLIENT_URL ?? '')
   .split(',')
-  .map((s) => s.trim())
+  .map(normalizeOrigin)
   .filter(Boolean)
 
 app.use(cors({
   origin(origin, cb) {
-    // Allow same-origin/non-browser requests (curl, server tests), configured CLIENT_URL, and localhost in dev
-    if (!origin || allowedOrigins.includes(origin) || (process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))) {
+    // Allow same-origin/non-browser requests, normalized CLIENT_URL, and localhost in dev
+    if (!origin || !allowedOrigins.length) return cb(null, true)
+    const normalized = normalizeOrigin(origin)
+    if (
+      allowedOrigins.includes(normalized) ||
+      (process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalized))
+    ) {
       return cb(null, true)
     }
-    return cb(new Error('Not allowed by CORS'))
+    console.warn('[CORS] Blocked origin:', origin, 'Allowed:', allowedOrigins)
+    const err = Object.assign(new Error('Not allowed by CORS'), { status: 403 })
+    return cb(err)
   },
 }))
 app.use(express.json())
