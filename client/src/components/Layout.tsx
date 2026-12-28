@@ -56,7 +56,7 @@ export default function Layout() {
             <button onClick={() => setDark(!dark)} aria-label="Toggle theme" className="p-2 rounded-full border bg-[var(--card)] text-slate-600 dark:text-slate-300">{dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}</button>
             {user && <NavLink to="/profile" className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-medium ${isActive ? "bg-[#5243c2]/10 text-[#5243c2]" : ""}`}>Profile</NavLink>}
             {user ? (
-              <button onClick={logout} title="Log out" className="p-2 text-slate-500"><LogOut className="w-4 h-4" /></button>
+              <button onClick={() => window.confirm("Log out of StudyVault?") && logout()} title="Log out" className="p-2 text-slate-500"><LogOut className="w-4 h-4" /></button>
             ) : (
               <Link to="/signup" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#5243c2] hover:bg-[#4336a3] text-white text-sm font-medium">Get started <ArrowRight className="w-4 h-4" /></Link>
             )}
