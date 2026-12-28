@@ -1,0 +1,90 @@
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { Download, ExternalLink, Eye, FileText, Globe, Link2, Lock, Maximize2, Minimize2, Pin, X } from "lucide-react";
+import { api } from "../lib/api";
+import type { Item } from "../lib/local";
+
+type Props = { item: Item; onClose: () => void; pinned: boolean; onTogglePin: () => void; onToggleVisibility?: () => void };
+const btn = "rounded-xl border bg-[var(--bg)] p-2";
+
+export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggleVisibility }: Props) {
+  const [expanded, setExpanded] = useState(false);
+  const [file, setFile] = useState<{ url: string; type: string } | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  // file popup khulte hi load hoti hai
+  useEffect(() => {
+    if (item.type !== "file") return;
+    let url = "";
+    let closed = false;
+    const token = localStorage.getItem("token");
+    fetch(`/api/files/${item.id}/view`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Could not load the preview");
+        const blob = await res.blob();
+        if (closed) return;
+        url = URL.createObjectURL(blob);
+        setFile({ url, type: blob.type });
+      })
+      .catch((e) => setError(e.message));
+    return () => { closed = true; URL.revokeObjectURL(url); };
+  }, [item.id, item.type]);
+
+  async function download() {
+    try {
+      window.location.assign((await api(`/files/${item.id}`)).url);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  const Icon = item.type === "file" ? FileText : item.type === "note" ? Eye : Link2;
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a1a2e]/50 p-3 backdrop-blur-sm sm:p-6" onClick={onClose} role="dialog" aria-modal="true" aria-label={item.title}>
+      <div onClick={(e) => e.stopPropagation()} className={`flex w-full flex-col overflow-hidden rounded-3xl border bg-[var(--bg)] shadow-2xl ${expanded ? "h-[90vh] max-w-6xl" : `max-h-[85vh] max-w-3xl ${item.type === "file" ? "h-[85vh]" : ""}`}`}>
+        <div className="flex items-start justify-between gap-4 border-b bg-[var(--card)] px-6 py-4">
+          <div className="min-w-0">
+            <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-[#edeafc] px-2 py-0.5 text-xs font-medium capitalize text-[#5243c2]"><Icon size={12} />{item.type}</span>
+            <h2 className="truncate font-serif text-xl sm:text-2xl">{item.title}</h2>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button onClick={onTogglePin} title={pinned ? "Unpin" : "Pin item"} className={`${btn} ${pinned ? "!bg-[#fef6e0] text-[#9a6700]" : ""}`}><Pin size={16} /></button>
+            {onToggleVisibility && (
+              <button onClick={onToggleVisibility} className={`${btn} inline-flex items-center gap-1.5 px-3 text-xs ${item.visibility === "public" ? "!bg-[#e6f7f0] text-[#157347]" : ""}`}>
+                {item.visibility === "public" ? <><Globe size={14} />Public</> : <><Lock size={14} />Private</>}
+              </button>
+            )}
+            <button onClick={() => setExpanded(!expanded)} title={expanded ? "Exit full screen" : "Expand preview"} className={btn}>{expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>
+            <button onClick={onClose} aria-label="Close preview" className={btn}><X size={16} /></button>
+          </div>
+        </div>
+        <div className="flex-1 overflow-auto p-5 sm:p-6">
+          {error && <p className="text-red-600">{error}</p>}
+          {item.type === "file" && !file && !error && <p>Loading…</p>}
+          {file && (file.type.startsWith("image/")
+            ? <img src={file.url} alt={item.title} className="mx-auto max-h-full rounded-2xl border object-contain" />
+            : <iframe src={file.url} title={item.title} className="h-full min-h-[420px] w-full rounded-2xl border bg-white" />)}
+          {item.type === "note" && <div className="whitespace-pre-wrap rounded-2xl border bg-[var(--card)] p-6 leading-relaxed">{item.content || "No note body available."}</div>}
+          {item.type === "link" && (
+            <div className="rounded-2xl border bg-[var(--card)] p-6">
+              <p className="mb-3 text-xs uppercase tracking-wider text-[var(--muted)]">Saved reference link</p>
+              <a href={item.link_url ?? "#"} target="_blank" rel="noreferrer" className="break-all text-[#5243c2]">{item.link_url}</a>
+            </div>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-[var(--card)] px-6 py-3.5">
+          <span className="text-xs text-[var(--muted)]">Press <kbd className="rounded border px-1.5 py-0.5">Esc</kbd> to close</span>
+          {item.type === "link" && <a href={item.link_url ?? "#"} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm">Open link<ExternalLink size={16} /></a>}
+          {item.type === "file" && <button onClick={download} className="inline-flex items-center gap-1.5 rounded-full bg-[#5243c2] px-4 py-2 text-sm text-white"><Download size={16} />Download</button>}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { createPortal } from "react-dom";
-import { File, FileText, Globe, Link as LinkIcon, Lock, Pin, Star, Trash2, X } from "lucide-react";
-import Preview from "./Preview";
+import { File, FileText, Globe, Link as LinkIcon, Lock, Pin, Star, Trash2 } from "lucide-react";
+import ItemModal from "./ItemModal";
 import { api } from "../lib/api";
 import { isPinned, togglePin, addRecent, forget, type Item } from "../lib/local";
 
@@ -14,7 +13,6 @@ const look = {
 export default function ItemCard({ item, onStar, starred, compact, onChange }: { item: Item; onStar?: () => void; starred?: boolean; compact?: boolean; onChange?: () => void }) {
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(() => isPinned(item.id));
-  const [error, setError] = useState("");
   const [Icon, color] = look[item.type];
 
   async function manage(remove: boolean) {
@@ -30,28 +28,10 @@ export default function ItemCard({ item, onStar, starred, compact, onChange }: {
     }
   }
 
-  async function download() {
-    try {
-      window.location.assign((await api(`/files/${item.id}`)).url);
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  }
-
-  const modal = open && createPortal(
-        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4">
-          <div className="max-h-[85vh] w-full max-w-2xl overflow-auto rounded-2xl border bg-[var(--card)] p-6">
-            <div className="flex justify-between gap-3">
-              <h3 className="text-xl font-semibold">{item.title}</h3>
-              <button onClick={() => setOpen(false)} aria-label="Close"><X size={20} /></button>
-            </div>
-            {item.type === "note" && <p className="mt-4 whitespace-pre-wrap text-sm">{item.content}</p>}
-            {item.type === "link" && <a href={item.link_url ?? "#"} target="_blank" rel="noreferrer" className="mt-4 block break-all text-blue-600">{item.link_url}</a>}
-            {item.type === "file" && <div className="mt-4"><Preview id={item.id} title={item.title} /><button onClick={download}>Download</button></div>}
-            {error && <p className="text-red-600">{error}</p>}
-          </div>
-        </div>,
-    document.body,
+  const modal = open && (
+    <ItemModal item={item} onClose={() => setOpen(false)} pinned={pinned}
+      onTogglePin={() => { setPinned(togglePin(item)); onChange?.(); }}
+      onToggleVisibility={onChange ? () => manage(false) : undefined} />
   );
 
   if (compact) return (
