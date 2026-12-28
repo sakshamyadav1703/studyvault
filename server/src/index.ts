@@ -8,6 +8,9 @@ import itemRoutes from './routes/items'
 import fileRoutes from './routes/files'
 import searchRoutes from './routes/search'
 import smartRoutes from './routes/smart'
+import { rateLimit } from 'express-rate-limit'
+
+
 
 dotenv.config()
 
@@ -28,6 +31,17 @@ app.get('/health/db', async (_req, res) => {
     res.status(500).json({ status: 'error', message: 'Database connection failed' })
   }
 })
+
+// ek email par 15 minute mein max 10 galat login
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => String(req.body?.email ?? '').trim().toLowerCase(),
+  message: { message: 'Bahut zyada koshish. 15 minute baad try karo.' },
+})
+app.use('/api/auth/login', loginLimiter)
+
 app.use('/api/auth', authRoutes)  
 app.use('/api/folders', folderRoutes)     
 app.use('/api/items', itemRoutes)   
