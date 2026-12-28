@@ -14,6 +14,15 @@ const primary = "inline-flex items-center gap-1.5 rounded-full bg-[#5243c2] px-5
 const date = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 const icons = { note: BookOpen, file: FileText, link: Link2 };
 
+async function saveExtra(res: { item: { id: string } }, form: HTMLFormElement) {
+  const data = new FormData(form);
+  const description = String(data.get("description") ?? "").trim();
+  const tags = String(data.get("tags") ?? "").split(",").map((t) => t.trim().slice(0, 30)).filter(Boolean).slice(0, 8);
+  const fail = (e: Error) => window.alert(`Saved, but description or tags failed: ${e.message}`);
+  if (description) await api(`/items/${res.item.id}`, { method: "PATCH", body: JSON.stringify({ description }) }).catch(fail);
+  if (tags.length) await api(`/items/${res.item.id}/tags`, { method: "PUT", body: JSON.stringify({ tags }) }).catch(fail);
+}
+
 function Toggle<T extends string>({ options, value, onPick }: { options: readonly T[]; value: T; onPick: (v: T) => void }) {
   return (
     <div className="inline-flex rounded-full border bg-[var(--bg)] p-1">
@@ -93,7 +102,7 @@ function FolderView({ id }: { id: string }) {
     body.append("folderId", id);
     body.append("visibility", fileVis);
     body.append("file", file);
-    if (await run(() => api("/files", { method: "POST", body }))) { setFile(null); form.reset(); }
+    if (await run(async () => saveExtra(await api("/files", { method: "POST", body }), form))) { setFile(null); form.reset(); }
   }
 
   async function addEntry(e: FormEvent<HTMLFormElement>) {
@@ -102,7 +111,7 @@ function FolderView({ id }: { id: string }) {
     const data = new FormData(form);
     const value = String(data.get("value"));
     const body = { folderId: id, type: mode, title: data.get("title"), visibility: noteVis, ...(mode === "note" ? { content: value } : { linkUrl: value }) };
-    if (await run(() => api("/items", { method: "POST", body: JSON.stringify(body) }))) form.reset();
+    if (await run(async () => saveExtra(await api("/items", { method: "POST", body: JSON.stringify(body) }), form))) form.reset();
   }
 
   function toggleVisibility(i: Row) {
@@ -198,6 +207,8 @@ function FolderView({ id }: { id: string }) {
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium group-hover:text-[#5243c2]">{i.title}</span>
                         <span className="text-xs uppercase text-[var(--muted)]">{i.type} • {date(i.created_at)}</span>
+                        {i.description && <span className="block truncate text-xs text-[var(--muted)]">{i.description}</span>}
+                        {!!i.tags?.length && <span className="block truncate text-xs text-[#5243c2]">{i.tags.map((t) => "#" + t).join(" ")}</span>}
                       </span>
                     </button>
                     <div className="flex shrink-0 items-center gap-1">
@@ -222,6 +233,8 @@ function FolderView({ id }: { id: string }) {
               <p className="text-xs text-[var(--muted)]">Drag and drop a study file (max 10 MB)</p>
             </div>
             <input name="title" maxLength={150} placeholder="File title (optional)" className={input} />
+            <input name="description" maxLength={500} placeholder="Description (optional)" className={input} />
+            <input name="tags" maxLength={200} placeholder="Tags: exam-prep, dbms" className={input} />
             <label onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
               onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files[0]); }}
               className={`block cursor-pointer rounded-2xl border-2 border-dashed p-5 text-center ${drag ? "border-[#5243c2] bg-[#edeafc]/60" : ""}`}>
@@ -242,6 +255,8 @@ function FolderView({ id }: { id: string }) {
               <Toggle options={["note", "link"] as const} value={mode} onPick={setMode} />
             </div>
             <input name="title" required maxLength={150} placeholder={mode === "note" ? "Note title" : "Resource title"} className={input} />
+            <input name="description" maxLength={500} placeholder="Description (optional)" className={input} />
+            <input name="tags" maxLength={200} placeholder="Tags: exam-prep, dbms" className={input} />
             {mode === "note"
               ? <textarea key="note" name="value" rows={4} maxLength={20000} placeholder="Write your study note…" className={input} />
               : <input key="link" name="value" type="url" required placeholder="https://…" className={input} />}

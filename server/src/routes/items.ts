@@ -39,7 +39,8 @@ const listSchema = z.object({
 const idSchema = z.uuid()
 
 const COLUMNS = `id, folder_id, type, title, description, content, link_url,
-  visibility, star_count, created_at`
+  visibility, star_count, created_at,
+  ARRAY(SELECT t.name FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = items.id ORDER BY t.name) AS tags`
 
 router.post('/', async (req, res) => {
   const body = createSchema.safeParse(req.body)
