@@ -59,14 +59,21 @@ router.patch('/:id', async (req, res) => {
   if (!id.success || !body.success) return res.status(400).json({ message: 'Invalid input' })
 
   const result = await pool.query(
-    `WITH folder AS (
+    `WITH RECURSIVE tree AS (
+       SELECT id FROM folders WHERE id = $3 AND owner_id = $4
+       UNION ALL
+       SELECT f.id FROM folders f JOIN tree t ON f.parent_id = t.id
+     ), folder AS (
        UPDATE folders
        SET name = COALESCE($1::text, name), visibility = COALESCE($2::text, visibility)
        WHERE id = $3 AND owner_id = $4
        RETURNING *
+     ), sub_folders AS (
+       UPDATE folders SET visibility = $2::text
+       WHERE $2::text IS NOT NULL AND id <> $3 AND id IN (SELECT id FROM tree)
      ), updated_items AS (
        UPDATE items SET visibility = $2::text
-       WHERE $2::text IS NOT NULL AND folder_id IN (SELECT id FROM folder)
+       WHERE $2::text IS NOT NULL AND folder_id IN (SELECT id FROM tree)
      )
      SELECT * FROM folder`,
     [body.data.name ?? null, body.data.visibility ?? null, id.data, res.locals.userId],

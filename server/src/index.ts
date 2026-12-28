@@ -53,15 +53,10 @@ app.use('/api/auth/signup', rateLimit({
 app.use('/api/auth/forgot', rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 5,
+  keyGenerator: (req) => String(req.body?.email ?? '').trim().toLowerCase(),
   message: { message: 'Too many requests. Please try again later.' },
 }))
 
-app.use('/api/auth', authRoutes)  
-app.use('/api/folders', folderRoutes)     
-app.use('/api/items', itemRoutes)   
-app.use('/api/files', fileRoutes)
-app.use('/api/search', searchRoutes)
-app.use('/api/smart', smartRoutes)
 // har login session: 1 minute mein max 10 AI/smart search
 app.use('/api/smart', rateLimit({
   windowMs: 60 * 1000,
@@ -70,6 +65,18 @@ app.use('/api/smart', rateLimit({
   message: { message: 'Too many searches. Please wait a minute.' },
 }))
 
+app.use('/api/auth', authRoutes)  
+app.use('/api/folders', folderRoutes)     
+app.use('/api/items', itemRoutes)   
+app.use('/api/files', fileRoutes)
+app.use('/api/search', searchRoutes)
+app.use('/api/smart', smartRoutes)
+// koi bhi server error: terminal mein log, browser ko saaf JSON message
+app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error(err)
+  const status = err.status ?? 500
+  res.status(status).json({ message: status < 500 ? 'Invalid request' : 'Server error. Check the server logs.' })
+})
 
 const PORT = process.env.PORT || 4000
 app.listen(PORT, () => {
