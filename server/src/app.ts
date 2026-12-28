@@ -95,5 +95,3 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
   const status = err.status ?? 500
   res.status(status).json({ message: status < 500 ? 'Invalid request' : 'Server error. Check the server logs.' })
 })
-
-const PORT = process.env.PORT || 4000

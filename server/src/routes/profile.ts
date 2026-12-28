@@ -24,7 +24,7 @@ router.get('/', requireAuth, async (_req, res) => {
     `UPDATE users SET handle = 'user_' || left(replace(id::text, '-', ''), 10)
      WHERE id = $1 AND handle IS NULL`, [id])
   const [user, items, starred, activity] = await Promise.all([
-    pool.query('SELECT name, handle, headline, bio, topics, email FROM users WHERE id = $1', [id]),
+    pool.query('SELECT name, handle, headline, bio, topics, email, email_verified FROM users WHERE id = $1', [id]),
     pool.query(`${ITEMS} WHERE i.owner_id = $1 ORDER BY i.created_at DESC LIMIT 5000`, [id]),
     pool.query(`${ITEMS} JOIN stars s ON s.item_id = i.id WHERE s.user_id = $1 AND (i.visibility = 'public' OR i.owner_id = $1) ORDER BY s.created_at DESC LIMIT 50`, [id]),
     pool.query(`SELECT to_char(created_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD') AS day, count(*)::int AS count
@@ -32,8 +32,8 @@ router.get('/', requireAuth, async (_req, res) => {
   ])
   if (!user.rows[0]) return res.status(404).json({ message: 'User not found' })
   // dusron ke folder ka naam nahi dikhate
-  const { email, ...profile } = user.rows[0]
-  const isAdmin = email === process.env.ADMIN_EMAIL?.trim().toLowerCase()
+  const { email, email_verified, ...profile } = user.rows[0]
+  const isAdmin = Boolean(email_verified && email === process.env.ADMIN_EMAIL?.trim().toLowerCase())
   res.json({ profile, isAdmin, items: items.rows, starred: starred.rows.map((i) => ({ ...i, folder: 'Community Library' })), activity: activity.rows })
 })
 

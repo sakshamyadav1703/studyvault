@@ -13,9 +13,26 @@ router.use(requireAuth, async (_req, res, next) => {
   next()
 })
 
+const createItemSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('note'),
+    title: z.string().trim().min(1).max(150),
+    description: z.string().trim().max(500).optional(),
+    content: z.string().max(20000),
+    folderId: z.uuid().optional(),
+  }),
+  z.object({
+    type: z.literal('link'),
+    title: z.string().trim().min(1).max(150),
+    description: z.string().trim().max(500).optional(),
+    linkUrl: z.url({ protocol: /^https?$/ }),
+    folderId: z.uuid().optional(),
+  }),
+])
+
 // counts for everyone, titles only for public items: private things stay private
 router.get('/', async (_req, res) => {
-  const [totals, users, activity, feedback, items] = await Promise.all([
+  const [totals, users, activity, feedback, items, folders] = await Promise.all([
     pool.query(`SELECT
       (SELECT count(*)::int FROM users) AS users,
       (SELECT count(*)::int FROM users WHERE last_seen_at > now() - interval '1 day') AS "activeToday",
@@ -39,8 +56,53 @@ router.get('/', async (_req, res) => {
     pool.query('SELECT * FROM feedback ORDER BY created_at DESC LIMIT 200'),
     pool.query(`SELECT i.id, i.title, i.type, i.created_at, u.name AS owner FROM items i
       JOIN users u ON u.id = i.owner_id WHERE i.visibility = 'public' ORDER BY i.created_at DESC LIMIT 500`),
+    pool.query('SELECT id, name, visibility FROM folders WHERE owner_id = $1 ORDER BY name ASC LIMIT 200', [res.locals.userId]),
   ])
-  res.json({ totals: totals.rows[0], users: users.rows, activity: activity.rows, feedback: feedback.rows, items: items.rows })
+  res.json({ totals: totals.rows[0], users: users.rows, activity: activity.rows, feedback: feedback.rows, items: items.rows, folders: folders.rows })
+})
+
+// add a public note or link directly under the admin account
+router.post('/items', async (req, res) => {
+  const body = createItemSchema.safeParse(req.body)
+  if (!body.success) return res.status(400).json({ message: 'Invalid input' })
+  const data = body.data
+  const ownerId = res.locals.userId
+
+  let folderId = data.folderId
+  if (folderId) {
+    const ok = await pool.query('SELECT 1 FROM folders WHERE id = $1 AND owner_id = $2', [folderId, ownerId])
+    if (!ok.rowCount) return res.status(404).json({ message: 'Folder not found' })
+  } else {
+    const existing = await pool.query(
+      `SELECT id FROM folders WHERE owner_id = $1 AND lower(name) = 'community' ORDER BY created_at ASC LIMIT 1`,
+      [ownerId],
+    )
+    if (existing.rows[0]) {
+      folderId = existing.rows[0].id
+    } else {
+      const created = await pool.query(
+        `INSERT INTO folders (owner_id, name, visibility) VALUES ($1, 'Community', 'public') RETURNING id`,
+        [ownerId],
+      )
+      folderId = created.rows[0].id
+    }
+  }
+
+  const result = await pool.query(
+    `INSERT INTO items (owner_id, folder_id, type, title, description, content, link_url, visibility)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, 'public')
+     RETURNING id, title, type, created_at`,
+    [
+      ownerId,
+      folderId,
+      data.type,
+      data.title,
+      data.description || null,
+      data.type === 'note' ? data.content : null,
+      data.type === 'link' ? data.linkUrl : null,
+    ],
+  )
+  res.status(201).json({ item: result.rows[0] })
 })
 
 // changes are limited to public items; private ones stay with their owner
@@ -68,26 +130,44 @@ router.patch('/users/:id', async (req, res) => {
   const id = z.uuid().safeParse(req.params.id)
   const body = z.object({ name: z.string().trim().min(2).max(60) }).safeParse(req.body)
   if (!id.success || !body.success) return res.status(400).json({ message: 'Name must be 2 to 60 characters' })
-  await pool.query('UPDATE users SET name = $2 WHERE id = $1', [id.data, body.data.name])
+  const r = await pool.query('UPDATE users SET name = $2 WHERE id = $1', [id.data, body.data.name])
+  if (!r.rowCount) return res.status(404).json({ message: 'User not found' })
   res.status(204).end()
 })
 
-// removes the account and everything in it
+// removes the account and everything in it atomically
 router.delete('/users/:id', async (req, res) => {
   const id = z.uuid().safeParse(req.params.id)
   if (!id.success || id.data === res.locals.userId) return res.status(400).json({ message: 'You cannot delete this account' })
-  const files = await pool.query(`SELECT file_url FROM items WHERE owner_id = $1 AND type = 'file'`, [id.data])
-  await pool.query(
-    `UPDATE items SET star_count = star_count - 1 WHERE id IN (SELECT item_id FROM stars WHERE user_id = $1)`, [id.data])
-  await pool.query('DELETE FROM users WHERE id = $1', [id.data])
-  await Promise.allSettled(files.rows.map((f) => deleteFile(f.file_url)))
+  const client = await pool.connect()
+  let fileUrls: string[] = []
+  try {
+    await client.query('BEGIN')
+    const files = await client.query(`SELECT file_url FROM items WHERE owner_id = $1 AND type = 'file'`, [id.data])
+    fileUrls = files.rows.map((f) => f.file_url)
+    await client.query(
+      `UPDATE items SET star_count = GREATEST(0, star_count - 1) WHERE id IN (SELECT item_id FROM stars WHERE user_id = $1)`, [id.data])
+    const deleted = await client.query('DELETE FROM users WHERE id = $1', [id.data])
+    if (!deleted.rowCount) {
+      await client.query('ROLLBACK')
+      return res.status(404).json({ message: 'User not found' })
+    }
+    await client.query('COMMIT')
+  } catch (err) {
+    await client.query('ROLLBACK')
+    throw err
+  } finally {
+    client.release()
+  }
+  await Promise.allSettled(fileUrls.map((url) => deleteFile(url)))
   res.status(204).end()
 })
 
 router.delete('/feedback/:id', async (req, res) => {
   const id = z.coerce.number().int().positive().safeParse(req.params.id)
   if (!id.success) return res.status(400).json({ message: 'Invalid id' })
-  await pool.query('DELETE FROM feedback WHERE id = $1', [id.data])
+  const r = await pool.query('DELETE FROM feedback WHERE id = $1', [id.data])
+  if (!r.rowCount) return res.status(404).json({ message: 'Feedback not found' })
   res.status(204).end()
 })
 

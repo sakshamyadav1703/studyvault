@@ -115,9 +115,23 @@ router.put('/:id/tags', async (req, res) => {
   if (!own.rowCount) return res.status(404).json({ message: 'Item not found' })
 
   const tags = [...new Set(body.data.tags.map((t) => t.replace(/^#+/, '')).filter(Boolean))]
-  await pool.query('INSERT INTO tags (name) SELECT unnest($1::text[]) ON CONFLICT (name) DO NOTHING', [tags])
-  await pool.query('DELETE FROM item_tags WHERE item_id = $1', [id.data])
-  await pool.query('INSERT INTO item_tags (item_id, tag_id) SELECT $1, id FROM tags WHERE name = ANY($2::text[])', [id.data, tags])
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    if (tags.length) {
+      await client.query('INSERT INTO tags (name) SELECT unnest($1::text[]) ON CONFLICT (name) DO NOTHING', [tags])
+    }
+    await client.query('DELETE FROM item_tags WHERE item_id = $1', [id.data])
+    if (tags.length) {
+      await client.query('INSERT INTO item_tags (item_id, tag_id) SELECT $1, id FROM tags WHERE name = ANY($2::text[])', [id.data, tags])
+    }
+    await client.query('COMMIT')
+  } catch (err) {
+    await client.query('ROLLBACK')
+    throw err
+  } finally {
+    client.release()
+  }
   res.json({ tags })
 })
 
