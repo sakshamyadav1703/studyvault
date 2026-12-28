@@ -21,7 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!localStorage.getItem("token")) return;
     api("/auth/me")
       .then((data) => setUser(data.user ?? data))
-      .catch(() => localStorage.removeItem("token"))
+      .catch((e) => { if (e.status === 401) localStorage.removeItem("token"); })
       .finally(() => setLoading(false));
   }, []);
 

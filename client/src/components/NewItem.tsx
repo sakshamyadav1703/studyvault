@@ -12,7 +12,7 @@ export default function NewItem({ kind, onClose, onSaved }: { kind: Kind; onClos
   const [error, setError] = useState("");
 
   useEffect(() => {
-    api("/folders?limit=50").then((d) => setFolders(d.folders)).catch((e) => setError(e.message));
+    api("/folders/all").then((d) => setFolders(d.folders)).catch((e) => setError(e.message));
   }, []);
 
   async function save(e: FormEvent<HTMLFormElement>) {

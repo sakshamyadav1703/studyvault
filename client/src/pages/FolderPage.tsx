@@ -45,7 +45,10 @@ function FolderView({ id }: { id: string }) {
   const [error, setError] = useState("");
   const [, setPins] = useState(0);
 
+  const [info, setInfo] = useState<{ name: string; visibility: "private" | "public" }>();
+
   const load = useCallback(() => {
+    api(`/folders/${id}`).then((d) => setInfo(d.folder)).catch((e) => setError(e.message));
     Promise.all([api(`/items?folderId=${id}&limit=50`), api(`/folders?parentId=${id}&limit=50`)])
       .then(([i, f]) => { setItems(i.items); setFolders(f.folders); })
       .catch((e) => setError(e.message));
@@ -120,7 +123,13 @@ function FolderView({ id }: { id: string }) {
 
   const shown = items.filter((i) => filter === "all" || i.type === filter).sort((a, b) => Number(isPinned(b.id)) - Number(isPinned(a.id)));
   const current = items.find((i) => i.id === open);
-  const name = state?.name ?? "Folder";
+  const name = info?.name ?? state?.name ?? "Folder";
+
+  function toggleFolder() {
+    const visibility = info?.visibility === "public" ? "private" : "public";
+    if (!window.confirm(`Make "${name}", its subfolders and all their items ${visibility}?`)) return;
+    run(() => api(`/folders/${id}`, { method: "PATCH", body: JSON.stringify({ visibility }) }));
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -133,7 +142,12 @@ function FolderView({ id }: { id: string }) {
           </nav>
           <h1 className="flex items-center gap-2.5 font-serif text-3xl"><Folder size={28} className="text-[#5243c2]" />{name}</h1>
         </div>
-        <form onSubmit={addFolder} className="flex items-center gap-2">
+        <form onSubmit={addFolder} className="flex flex-wrap items-center gap-2">
+          {info && (
+            <button type="button" onClick={toggleFolder} disabled={busy} className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm">
+              {info.visibility === "public" ? <><Globe size={14} />Public folder</> : <><Lock size={14} />Private folder</>}
+            </button>
+          )}
           <input value={newFolder} onChange={(e) => setNewFolder(e.target.value)} maxLength={100} placeholder="New folder (e.g. Sem 5 - DBMS)" className="w-56 !rounded-full border px-4 py-2 text-sm sm:w-64" />
           <button disabled={busy} className={primary}><FolderPlus size={16} />Add</button>
         </form>

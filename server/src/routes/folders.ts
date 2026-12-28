@@ -53,6 +53,31 @@ router.get('/', async (req, res) => {
   res.json({ folders: result.rows, page, limit })
 })
 
+// ALL: har level ke folders poore path ke saath (dropdown ke liye)
+router.get('/all', async (_req, res) => {
+  const result = await pool.query(
+    `WITH RECURSIVE tree AS (
+       SELECT id, name::text AS name FROM folders WHERE owner_id = $1 AND parent_id IS NULL
+       UNION ALL
+       SELECT f.id, t.name || ' / ' || f.name FROM folders f JOIN tree t ON f.parent_id = t.id
+     )
+     SELECT id, name FROM tree ORDER BY name`,
+    [res.locals.userId],
+  )
+  res.json({ folders: result.rows })
+})
+
+router.get('/:id', async (req, res) => {
+  const id = idSchema.safeParse(req.params.id)
+  if (!id.success) return res.status(400).json({ message: 'Invalid id' })
+  const result = await pool.query(
+    'SELECT id, name, visibility FROM folders WHERE id = $1 AND owner_id = $2',
+    [id.data, res.locals.userId],
+  )
+  if (!result.rows[0]) return res.status(404).json({ message: 'Folder not found' })
+  res.json({ folder: result.rows[0] })
+})
+
 // UPDATE: visibility badle to is folder ke items bhi badlenge
 router.patch('/:id', async (req, res) => {
   const id = idSchema.safeParse(req.params.id)
