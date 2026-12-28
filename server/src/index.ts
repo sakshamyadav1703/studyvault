@@ -48,6 +48,21 @@ app.use('/api/items', itemRoutes)
 app.use('/api/files', fileRoutes)
 app.use('/api/search', searchRoutes)
 app.use('/api/smart', smartRoutes)
+// poori site par 1 ghante mein max 100 signup
+app.use('/api/auth/signup', rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 100,
+  keyGenerator: () => 'signup',
+  message: { message: 'Abhi signup band hai, thodi der baad try karo.' },
+}))
+
+// har login session: 1 minute mein max 10 AI/smart search
+app.use('/api/smart', rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  keyGenerator: (req) => req.headers.authorization ?? 'guest',
+  message: { message: 'Thoda ruko, 1 minute baad search karo.' },
+}))
 
 
 const PORT = process.env.PORT || 4000
