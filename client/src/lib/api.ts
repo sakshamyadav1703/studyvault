@@ -1,3 +1,13 @@
+// fetches every page of a list
+export async function all(path: string, key: string) {
+  const list = [];
+  for (let page = 1; ; page++) {
+    const data = await api(`${path}&limit=50&page=${page}`);
+    list.push(...data[key]);
+    if (data[key].length < 50) return { [key]: list };
+  }
+}
+
 export async function api(path: string, options: RequestInit = {}) {
   const token = localStorage.getItem("token");
 

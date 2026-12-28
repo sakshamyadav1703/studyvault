@@ -62,6 +62,7 @@ app.use('/api/auth/forgot', rateLimit({
 app.use('/api/smart', rateLimit({
   windowMs: 60 * 1000,
   limit: 10,
+  skip: (req) => req.query.mode !== 'ai',
   keyGenerator: (req) => req.headers.authorization ?? 'guest',
   message: { message: 'Too many searches. Please wait a minute.' },
 }))
@@ -82,7 +83,8 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
 
 const PORT = process.env.PORT || 4000
 // naye profile columns start par khud ban jaate hain
-pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS handle TEXT UNIQUE,
+pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS handle TEXT UNIQUE,
   ADD COLUMN IF NOT EXISTS headline TEXT NOT NULL DEFAULT '',
   ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT '',
   ADD COLUMN IF NOT EXISTS topics TEXT[] NOT NULL DEFAULT '{}'`)

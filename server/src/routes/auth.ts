@@ -117,7 +117,7 @@ router.post('/reset', async (req, res) => {
   const body = z.object({ token: z.string().length(64), password: z.string().min(8).max(72) }).safeParse(req.body)
   if (!body.success) return res.status(400).json({ message: 'Password must be 8 to 72 characters' })
   const result = await pool.query(
-    `UPDATE users SET password_hash = $1, reset_token_hash = NULL, reset_expires = NULL
+    `UPDATE users SET password_hash = $1, reset_token_hash = NULL, reset_expires = NULL, password_changed_at = now()
      WHERE reset_token_hash = $2 AND reset_expires > now() RETURNING id`,
     [await bcrypt.hash(body.data.password, 10), sha(body.data.token)],
   )

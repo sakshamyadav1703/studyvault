@@ -38,7 +38,7 @@ router.get('/', async (req, res) => {
     const result = await pool.query(
       `${DOCS} SELECT ${COLS} FROM docs d
        WHERE d.doc ILIKE $2 OR concat(d.kind, 's ', d.type, 's ', d.visibility) ILIKE $2
-       ORDER BY d.created_at DESC, d.id LIMIT 50`,
+       ORDER BY d.created_at DESC, d.id LIMIT 500`,
       [userId, pattern],
     )
     return res.json({ items: result.rows })

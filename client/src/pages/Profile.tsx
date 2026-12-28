@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
-import { Award, BookOpen, Check, CheckCheck, Copy, Edit3, ExternalLink, Flame, Folder, Globe, Lock, Moon, Plus, Settings, Shield, Sparkles, Star, X, Bell } from "lucide-react";
+import { Award, BookOpen, Check, CheckCheck, Copy, Edit3, ExternalLink, Flame, Folder, Globe, Lock, Moon, Plus, Settings, Shield, Sparkles, Star, X } from "lucide-react";
 import ItemCard from "../components/ItemCard";
 import { api } from "../lib/api";
 import { getPref, setPref } from "../lib/local";
@@ -204,7 +204,6 @@ export default function Profile() {
           <div className={`${card} divide-y`}>
             {([
               ["Confirm before publishing", "Ask before making a note or file public from this page.", Shield, confirmPublish, () => { setPref("confirmPublish", !confirmPublish); setConfirm(!confirmPublish); }],
-              ["Weekly study digest email", "Coming soon.", Bell, false, undefined],
               ["Compact cards", "Fit more study materials on screen during exam revision.", Moon, compact, () => { setPref("compact", !compact); setCompact(!compact); }],
             ] as const).map(([title, desc, Icon, on, flip]) => (
               <div key={title} className="flex items-center justify-between gap-4 p-5">

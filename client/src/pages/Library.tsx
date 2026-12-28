@@ -80,6 +80,7 @@ export default function Library() {
         </select>
         <button onClick={() => setAiQuery(q)} disabled={!q.trim()} className="rounded-xl bg-[#5243c2] px-4 py-2 text-sm text-white disabled:opacity-50">AI search</button>
       </div>
+      <p className="text-xs text-[var(--muted)]">AI search sends your item text, including private notes, to Google Gemini.</p>
       {!q && <RecentSearches onPick={setQ} />}
       {ai && <p className="text-sm">Top results by meaning</p>}
       {error && <p className="text-red-600">{error}</p>}

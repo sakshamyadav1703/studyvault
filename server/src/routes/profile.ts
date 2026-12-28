@@ -21,7 +21,7 @@ router.get('/u/:handle', async (req, res) => {
 router.get('/', requireAuth, async (_req, res) => {
   const id = res.locals.userId
   await pool.query(
-    `UPDATE users SET handle = left(regexp_replace(lower(split_part(email, '@', 1)), '[^a-z0-9_]', '', 'g'), 20) || '_' || left(id::text, 4)
+    `UPDATE users SET handle = 'user_' || left(replace(id::text, '-', ''), 10)
      WHERE id = $1 AND handle IS NULL`, [id])
   const [user, items, starred, activity] = await Promise.all([
     pool.query('SELECT name, handle, headline, bio, topics FROM users WHERE id = $1', [id]),

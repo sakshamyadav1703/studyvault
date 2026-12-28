@@ -38,11 +38,14 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
           type={f === "name" ? "text" : f}
           placeholder={f[0].toUpperCase() + f.slice(1)}
           required
+          minLength={mode === "signup" ? (f === "password" ? 8 : f === "name" ? 2 : undefined) : undefined}
+          maxLength={f === "password" ? 72 : undefined}
           value={form[f]}
           onChange={(e) => setForm({ ...form, [f]: e.target.value })}
           className="rounded border p-2"
         />
       ))}
+      {mode === "signup" && <p className="text-xs text-[var(--muted)]">Password: at least 8 characters</p>}
       {error && <p className="text-red-600">{error}</p>}
       <button disabled={busy} className="rounded bg-blue-600 p-2 text-white disabled:opacity-50">
         {busy ? "Please wait..." : mode === "login" ? "Log in" : "Sign up"}

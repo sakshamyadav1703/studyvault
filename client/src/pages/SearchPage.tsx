@@ -14,6 +14,7 @@ type Result = {
   link_url: string | null;
   star_count: number;
   owner_name: string;
+  starred: boolean;
 };
 
 export default function SearchPage() {
@@ -23,12 +24,14 @@ export default function SearchPage() {
   const [items, setItems] = useState<Result[]>([]);
   const [starred, setStarred] = useState<Record<string, boolean>>({});
   const [error, setError] = useState("");
+  const [more, setMore] = useState(false);
 
-  const search = useCallback(async (term: string) => {
+  const search = useCallback(async (term: string, page = 1) => {
     setError("");
     try {
-      const data = await api(`/search?q=${encodeURIComponent(term)}`);
-      setItems(data.items);
+      const data = await api(`/search?q=${encodeURIComponent(term)}&page=${page}`);
+      setItems((prev) => (page === 1 ? data.items : [...prev, ...data.items]));
+      setMore(data.items.length === data.limit);
     } catch (err) {
       setError((err as Error).message);
     }
@@ -43,8 +46,9 @@ export default function SearchPage() {
   async function toggleStar(id: string) {
     if (!user) return navigate("/login");
     try {
+      const on = starred[id] ?? items.find((i) => i.id === id)?.starred;
       const data = await api(`/items/${id}/star`, {
-        method: starred[id] ? "DELETE" : "PUT",
+        method: on ? "DELETE" : "PUT",
       });
       setStarred((prev) => ({ ...prev, [id]: data.starred }));
       setItems((prev) =>
@@ -72,8 +76,9 @@ export default function SearchPage() {
       {error && <p className="text-red-600">{error}</p>}
       {!error && items.length === 0 && <p className="text-[var(--muted)]">No results found.</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((i) => <ItemCard key={i.id} item={i} starred={starred[i.id]} onStar={() => toggleStar(i.id)} />)}
+        {items.map((i) => <ItemCard key={i.id} item={i} starred={starred[i.id] ?? i.starred} onStar={() => toggleStar(i.id)} />)}
       </div>
+      {more && <button onClick={() => search(q, Math.floor(items.length / 20) + 1)} className="rounded-full border bg-[var(--card)] px-5 py-2 text-sm">Load more</button>}
     </div>
   );
 }

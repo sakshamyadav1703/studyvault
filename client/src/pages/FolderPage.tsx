@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ArrowLeft, BookOpen, ChevronRight, Eye, FileText, Folder, FolderPlus, Globe, Link2, Lock, Pin, Plus, Trash2, UploadCloud } from "lucide-react";
 import ItemModal from "../components/ItemModal";
-import { api } from "../lib/api";
+import { all, api } from "../lib/api";
 import { addRecent, forget, isPinned, togglePin, type Item } from "../lib/local";
 
 type Row = Item & { created_at: string };
@@ -58,7 +58,7 @@ function FolderView({ id }: { id: string }) {
 
   const load = useCallback(() => {
     api(`/folders/${id}`).then((d) => setInfo(d.folder)).catch((e) => setError(e.message));
-    Promise.all([api(`/items?folderId=${id}&limit=50`), api(`/folders?parentId=${id}&limit=50`)])
+    Promise.all([all(`/items?folderId=${id}`, "items"), all(`/folders?parentId=${id}`, "folders")])
       .then(([i, f]) => { setItems(i.items); setFolders(f.folders); })
       .catch((e) => setError(e.message));
   }, [id]);
@@ -134,6 +134,11 @@ function FolderView({ id }: { id: string }) {
   const current = items.find((i) => i.id === open);
   const name = info?.name ?? state?.name ?? "Folder";
 
+  function renameFolder() {
+    const next = window.prompt("Rename folder", name)?.trim();
+    if (next) run(() => api(`/folders/${id}`, { method: "PATCH", body: JSON.stringify({ name: next.slice(0, 100) }) }));
+  }
+
   function toggleFolder() {
     const visibility = info?.visibility === "public" ? "private" : "public";
     if (!window.confirm(`Make "${name}", its subfolders and all their items ${visibility}?`)) return;
@@ -152,6 +157,7 @@ function FolderView({ id }: { id: string }) {
           <h1 className="flex items-center gap-2.5 font-serif text-3xl"><Folder size={28} className="text-[#5243c2]" />{name}</h1>
         </div>
         <form onSubmit={addFolder} className="flex flex-wrap items-center gap-2">
+          {info && <button type="button" onClick={renameFolder} className="rounded-full border px-4 py-2 text-sm">Rename</button>}
           {info && (
             <button type="button" onClick={toggleFolder} disabled={busy} className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm">
               {info.visibility === "public" ? <><Globe size={14} />Public folder</> : <><Lock size={14} />Private folder</>}
@@ -268,7 +274,7 @@ function FolderView({ id }: { id: string }) {
         </div>
       </div>
 
-      {current && <ItemModal item={current} onClose={() => setOpen(null)} pinned={isPinned(current.id)} onTogglePin={() => pin(current)} onToggleVisibility={() => toggleVisibility(current)} />}
+      {current && <ItemModal key={current.id} onSaved={load} item={current} onClose={() => setOpen(null)} pinned={isPinned(current.id)} onTogglePin={() => pin(current)} onToggleVisibility={() => toggleVisibility(current)} />}
     </div>
   );
 }

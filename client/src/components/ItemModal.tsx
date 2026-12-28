@@ -4,10 +4,11 @@ import { Download, ExternalLink, Eye, FileText, Globe, Link2, Lock, Maximize2, M
 import { api } from "../lib/api";
 import type { Item } from "../lib/local";
 
-type Props = { item: Item; onClose: () => void; pinned: boolean; onTogglePin: () => void; onToggleVisibility?: () => void };
+type Props = { item: Item; onClose: () => void; pinned: boolean; onTogglePin: () => void; onToggleVisibility?: () => void; onSaved?: () => void };
 const btn = "rounded-xl border bg-[var(--bg)] p-2";
 
-export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggleVisibility }: Props) {
+export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggleVisibility, onSaved }: Props) {
+  const [draft, setDraft] = useState<{ title: string; value: string } | null>(null);
   const [expanded, setExpanded] = useState(true);
   const [file, setFile] = useState<{ url: string; type: string } | null>(null);
   const [error, setError] = useState("");
@@ -44,6 +45,19 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
     }
   }
 
+  async function save() {
+    if (!draft) return;
+    const field = item.type === "note" ? { content: draft.value } : { linkUrl: draft.value };
+    try {
+      await api(`/items/${item.id}`, { method: "PATCH", body: JSON.stringify({ title: draft.title, ...field }) });
+      setDraft(null);
+      setError("");
+      onSaved?.();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   const Icon = item.type === "file" ? FileText : item.type === "note" ? Eye : Link2;
   return createPortal(
     <div className={`fixed inset-0 z-50 flex items-center justify-center bg-[#1a1a2e]/50 backdrop-blur-sm ${expanded ? "" : "p-3 sm:p-6"}`} onClick={onClose} role="dialog" aria-modal="true" aria-label={item.title}>
@@ -70,8 +84,19 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
           {file && (file.type.startsWith("image/")
             ? <img src={file.url} alt={item.title} className="mx-auto max-h-full rounded-2xl border object-contain" />
             : <iframe src={file.url} title={item.title} className="h-full min-h-[420px] w-full rounded-2xl border bg-white" />)}
-          {item.type === "note" && <div className="whitespace-pre-wrap rounded-2xl border bg-[var(--card)] p-6 leading-relaxed">{item.content || "No note body available."}</div>}
-          {item.type === "link" && (
+          {onSaved && item.type !== "file" && !draft && (
+            <button onClick={() => setDraft({ title: item.title, value: (item.type === "note" ? item.content : item.link_url) ?? "" })} className="mb-3 rounded-full border px-4 py-1.5 text-sm">Edit</button>
+          )}
+          {draft && (
+            <div className="space-y-3">
+              <input aria-label="Title" value={draft.title} maxLength={150} onChange={(e) => setDraft({ ...draft, title: e.target.value })} className="w-full text-sm" />
+              <textarea aria-label={item.type === "note" ? "Note" : "Link"} rows={item.type === "note" ? 16 : 2} maxLength={20000} value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} className="w-full text-sm" />
+              <button onClick={save} className="mr-3 rounded-full bg-[#5243c2] px-4 py-2 text-sm text-white">Save</button>
+              <button onClick={() => setDraft(null)} className="text-sm">Cancel</button>
+            </div>
+          )}
+          {!draft && item.type === "note" && <div className="whitespace-pre-wrap rounded-2xl border bg-[var(--card)] p-6 leading-relaxed">{item.content || "No note body available."}</div>}
+          {!draft && item.type === "link" && (
             <div className="rounded-2xl border bg-[var(--card)] p-6">
               <p className="mb-3 text-xs uppercase tracking-wider text-[var(--muted)]">Saved reference link</p>
               <a href={item.link_url ?? "#"} target="_blank" rel="noreferrer" className="break-all text-[#5243c2]">{item.link_url}</a>
