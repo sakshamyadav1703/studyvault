@@ -37,3 +37,9 @@ export function addSearch(q: string) {
   localStorage.setItem(`searches:${owner()}`, JSON.stringify([term, ...rest].slice(0, 6)));
 }
 export const clearSearches = () => localStorage.removeItem(`searches:${owner()}`);
+
+export const getPref = (key: string, fallback: boolean) => (localStorage.getItem(`pref:${key}`) ?? String(fallback)) === "true";
+export function setPref(key: string, on: boolean) {
+  localStorage.setItem(`pref:${key}`, String(on));
+  if (key === "compact") document.documentElement.classList.toggle("compact", on);
+}

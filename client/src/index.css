@@ -91,3 +91,4 @@ article:nth-child(3) { animation-delay: .1s; }
 button, a { transition: color .15s, background-color .15s, transform .15s, filter .15s; }
 button:not(:disabled):active { transform: scale(.96); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.compact article { padding: .6rem; gap: .4rem; }

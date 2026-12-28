@@ -8,3 +8,5 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+if (localStorage.getItem("pref:compact") === "true") document.documentElement.classList.add("compact");

@@ -8,6 +8,7 @@ import itemRoutes from './routes/items'
 import fileRoutes from './routes/files'
 import searchRoutes from './routes/search'
 import smartRoutes from './routes/smart'
+import profileRoutes from './routes/profile'
 import { rateLimit } from 'express-rate-limit'
 
 
@@ -65,6 +66,7 @@ app.use('/api/smart', rateLimit({
   message: { message: 'Too many searches. Please wait a minute.' },
 }))
 
+app.use('/api/profile', profileRoutes)
 app.use('/api/auth', authRoutes)  
 app.use('/api/folders', folderRoutes)     
 app.use('/api/items', itemRoutes)   
@@ -79,6 +81,13 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
 })
 
 const PORT = process.env.PORT || 4000
+// naye profile columns start par khud ban jaate hain
+pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS handle TEXT UNIQUE,
+  ADD COLUMN IF NOT EXISTS headline TEXT NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS topics TEXT[] NOT NULL DEFAULT '{}'`)
+  .catch((err) => console.error('Profile columns failed', err))
+
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`)
 })
