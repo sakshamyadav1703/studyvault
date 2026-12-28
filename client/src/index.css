@@ -93,6 +93,29 @@ button:not(:disabled):active { transform: scale(.96); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .compact article { padding: .6rem; gap: .4rem; }
 
-/* app pages: one shade darker than the landing page */
-:root.app-bg { --bg:#f2efe6; --line:#e2ded2; }
-:root.dark.app-bg { --bg:#0b0b10; }
+/* route colour identity */
+@property --page-bg { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --accent-soft { syntax: "<color>"; inherits: true; initial-value: transparent; }
+:root { --page-bg:#faf9f5; --accent:#5243c2; --accent-soft:#edeafc; --on-accent:#fff; }
+:root.dark { --page-bg:#111118; --accent:#8b7cf6; --accent-soft:#25213f; --on-accent:#101014; }
+:root[data-palette="sage"] { --page-bg:#f3f6f4; --accent:#1b6b5a; --accent-soft:#e3f2ed; --on-accent:#fff; }
+:root.dark[data-palette="sage"] { --page-bg:#0f1715; --accent:#4fd1b5; --accent-soft:#163029; --on-accent:#101014; }
+:root[data-palette="indigo"] { --page-bg:#f6f4fa; --accent:#5243c2; --accent-soft:#ece8fb; --on-accent:#fff; }
+:root.dark[data-palette="indigo"] { --page-bg:#13111c; --accent:#9d8ff8; --accent-soft:#27213f; --on-accent:#101014; }
+:root[data-palette="amber"] { --page-bg:#f8f5ee; --accent:#9a5b13; --accent-soft:#faefd9; --on-accent:#fff; }
+:root.dark[data-palette="amber"] { --page-bg:#17130d; --accent:#e5ad62; --accent-soft:#33260f; --on-accent:#101014; }
+:root[data-palette="cobalt"] { --page-bg:#f2f6fa; --accent:#255c99; --accent-soft:#e4effa; --on-accent:#fff; }
+:root.dark[data-palette="cobalt"] { --page-bg:#0e141c; --accent:#72aee8; --accent-soft:#172a40; --on-accent:#101014; }
+:root[data-palette="plum"] { --page-bg:#faf4f6; --accent:#8b3d62; --accent-soft:#f7e6ee; --on-accent:#fff; }
+:root.dark[data-palette="plum"] { --page-bg:#181015; --accent:#e090b3; --accent-soft:#341c29; --on-accent:#101014; }
+:root { --bg: var(--page-bg); --brand: var(--accent); --ring: color-mix(in srgb, var(--accent) 55%, transparent);
+  transition: --page-bg 300ms, --accent 300ms, --accent-soft 300ms; }
+:root.dark { --bg: var(--page-bg); --brand: var(--accent); }
+input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--ring); }
+main[data-route] { min-height: calc(100vh - 4rem); background: radial-gradient(75rem 24rem at 50% 0, var(--accent-soft), transparent 70%); }
+/* recolour the hardcoded indigo inside pages */
+main[data-route] .bg-\[\#5243c2\] { background-color: var(--accent); color: var(--on-accent); }
+main[data-route] .text-\[\#5243c2\] { color: var(--accent); }
+main[data-route] :is(.bg-\[\#edeafc\], .bg-\[\#ece9fc\]) { background-color: var(--accent-soft); }
+@media (prefers-reduced-motion: reduce) { :root { transition: none; } }

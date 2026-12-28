@@ -4,6 +4,22 @@ import { ArrowRight, BookOpen, Compass, Home, Library, LogOut, Moon, Search, Sun
 import QuickSearch from "./QuickSearch";
 import { useAuth } from "../context/AuthContext";
 
+const ROUTES: Record<string, string> = {
+  home: "sage", library: "indigo", "my-library": "indigo", folders: "amber",
+  search: "cobalt", explore: "cobalt", profile: "plum",
+};
+const VIBES = ["sage", "indigo", "amber", "cobalt"];
+
+function paletteFor(route: string) {
+  if (route === "home" || route === "folders") {
+    try {
+      const vibe = localStorage.getItem("studyvault_desk_vibe");
+      if (vibe && VIBES.includes(vibe)) return vibe;
+    } catch { /* storage blocked: use auto */ }
+  }
+  return ROUTES[route] ?? "default";
+}
+
 export default function Layout() {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
@@ -16,11 +32,12 @@ export default function Layout() {
     localStorage.setItem("theme", dark ? "dark" : "light");
   }, [dark]);
 
-  // app pages get their own background colour
+  // route colour identity: palette lives in index.css
+  const route = pathname.startsWith("/u/") ? "profile" : pathname.split("/")[1] || "landing";
+  const palette = paletteFor(route);
   useEffect(() => {
-    const inApp = ["/home", "/library", "/search"].includes(pathname) || pathname.startsWith("/folders/");
-    document.documentElement.classList.toggle("app-bg", inApp);
-  }, [pathname]);
+    document.documentElement.dataset.palette = palette;
+  }, [palette]);
 
   // Cmd/Ctrl + K opens quick search
   useEffect(() => {
@@ -46,7 +63,7 @@ export default function Layout() {
             </Link>
             {showNav && <nav className="hidden md:flex items-center gap-1">
               {([[user ? "/home" : "/", Home, "Home"], ["/library", Library, "My Library"], ["/search", Compass, "Explore"]] as const).map(([to, Icon, label]) => (
-                <NavLink key={to} to={to} end className={({ isActive }) => `px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 ${isActive ? "bg-[#5243c2]/10 text-[#5243c2]" : "text-slate-600 dark:text-slate-400"}`}><Icon className="w-4 h-4" /> {label}</NavLink>
+                <NavLink key={to} to={to} end className={({ isActive }) => `px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 ${isActive ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-slate-600 dark:text-slate-400"}`}><Icon className="w-4 h-4" /> {label}</NavLink>
               ))}
             </nav>}
           </div>
@@ -60,7 +77,7 @@ export default function Layout() {
               </>
             )}
             <button onClick={() => setDark(!dark)} aria-label="Toggle theme" className="p-2 rounded-full border bg-[var(--card)] text-slate-600 dark:text-slate-300">{dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}</button>
-            {user && <NavLink to="/profile" className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-medium ${isActive ? "bg-[#5243c2]/10 text-[#5243c2]" : ""}`}>Profile</NavLink>}
+            {user && <NavLink to="/profile" className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-medium ${isActive ? "bg-[var(--accent-soft)] text-[var(--accent)]" : ""}`}>Profile</NavLink>}
             {user ? (
               <button onClick={() => window.confirm("Log out of StudyVault?") && logout()} title="Log out" className="p-2 text-slate-500"><LogOut className="w-4 h-4" /></button>
             ) : (
@@ -70,7 +87,7 @@ export default function Layout() {
         </div>
       </header>
       {searching && <QuickSearch onClose={() => setSearching(false)} />}
-      <main key={pathname} className="page"><Outlet /></main>
+      <main key={pathname} data-route={route} className="page"><Outlet /></main>
     </>
   );
 }
