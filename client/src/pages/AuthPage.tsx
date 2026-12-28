@@ -1,3 +1,4 @@
+import GoogleButton from "../components/GoogleButton";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
@@ -29,7 +30,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
     : (["email", "password"] as const);
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto mt-16 flex max-w-sm flex-col gap-3 rounded">
+    <form onSubmit={handleSubmit} className="mx-auto mt-16 flex max-w-sm flex-col gap-3 rounded-3xl border bg-[var(--card)] p-8 shadow-xl">
       <h1 className="text-2xl font-bold">{mode === "login" ? "Log in to StudyVault" : "Create your StudyVault account"}</h1>
       {fields.map((f) => (
         <input
@@ -46,6 +47,8 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
       <button disabled={busy} className="rounded bg-blue-600 p-2 text-white disabled:opacity-50">
         {busy ? "Please wait..." : mode === "login" ? "Log in" : "Sign up"}
       </button>
+      {mode === "login" && <Link to="/forgot-password" className="text-right text-sm text-blue-600">Forgot password?</Link>}
+      <GoogleButton onCredential={(credential) => authenticate("google", { credential }).catch((err) => setError(err.message))} />
       <Link to={mode === "login" ? "/signup" : "/login"} className="text-blue-600">
         {mode === "login" ? "Create a new account" : "Already have an account? Log in"}
       </Link>

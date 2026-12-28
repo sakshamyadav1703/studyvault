@@ -42,12 +42,6 @@ const loginLimiter = rateLimit({
 })
 app.use('/api/auth/login', loginLimiter)
 
-app.use('/api/auth', authRoutes)  
-app.use('/api/folders', folderRoutes)     
-app.use('/api/items', itemRoutes)   
-app.use('/api/files', fileRoutes)
-app.use('/api/search', searchRoutes)
-app.use('/api/smart', smartRoutes)
 // poori site par 1 ghante mein max 100 signup
 app.use('/api/auth/signup', rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -56,6 +50,18 @@ app.use('/api/auth/signup', rateLimit({
   message: { message: 'Sign-up is temporarily unavailable. Please try again later.' },
 }))
 
+app.use('/api/auth/forgot', rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  message: { message: 'Too many requests. Please try again later.' },
+}))
+
+app.use('/api/auth', authRoutes)  
+app.use('/api/folders', folderRoutes)     
+app.use('/api/items', itemRoutes)   
+app.use('/api/files', fileRoutes)
+app.use('/api/search', searchRoutes)
+app.use('/api/smart', smartRoutes)
 // har login session: 1 minute mein max 10 AI/smart search
 app.use('/api/smart', rateLimit({
   windowMs: 60 * 1000,
