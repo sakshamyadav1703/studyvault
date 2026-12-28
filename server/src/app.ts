@@ -10,6 +10,7 @@ import searchRoutes from './routes/search'
 import smartRoutes from './routes/smart'
 import profileRoutes from './routes/profile'
 import feedbackRoutes from './routes/feedback'
+import adminRoutes from './routes/admin'
 import askRoutes from './routes/ask'
 import { rateLimit } from 'express-rate-limit'
 
@@ -78,6 +79,7 @@ app.post('/api/feedback', rateLimit({
   message: { message: 'Too much feedback right now. Please try later.' },
 }))
 app.use('/api/feedback', feedbackRoutes)
+app.use('/api/admin', adminRoutes)
 app.use('/api/profile', profileRoutes)
 app.use('/api/auth', authRoutes)  
 app.use('/api/folders', folderRoutes)     

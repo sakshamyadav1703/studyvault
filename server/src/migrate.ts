@@ -8,6 +8,7 @@ export async function migrate() {
     ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT '',
     ADD COLUMN IF NOT EXISTS topics TEXT[] NOT NULL DEFAULT '{}',
     ADD COLUMN IF NOT EXISTS verify_token_hash TEXT,
+    ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT true`)
   // accounts that already existed stay verified; new ones must verify
   await pool.query('ALTER TABLE users ALTER COLUMN email_verified SET DEFAULT false')

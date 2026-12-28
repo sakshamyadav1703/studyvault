@@ -19,6 +19,12 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   )
   if (!user.rowCount) return res.status(401).json({ message: 'Please log in again' })
   res.locals.userId = payload.userId
+  // for the admin page: written at most once in 5 minutes per user
+  await pool.query(
+    `UPDATE users SET last_seen_at = now()
+     WHERE id = $1 AND (last_seen_at IS NULL OR last_seen_at < now() - interval '5 minutes')`,
+    [payload.userId],
+  )
   next()
 }
 
