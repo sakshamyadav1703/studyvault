@@ -232,7 +232,7 @@ export default function Admin() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex max-w-full flex-nowrap gap-2 overflow-x-auto pb-1">
           {(["users", "content", "activity", "feedback", "logs"] as const).map((t) => (
             <button
               key={t}
@@ -465,7 +465,7 @@ export default function Admin() {
       {/* Rename Modal */}
       {renameTarget && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-sm">
-          <form onSubmit={handleRenameSubmit} className="w-full max-w-md space-y-4 rounded-2xl border bg-[var(--card)] p-6 shadow-xl">
+          <form onSubmit={handleRenameSubmit} className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border bg-[var(--card)] p-5 sm:p-6 shadow-xl">
             <div className="flex items-center justify-between">
               <h2 className="font-serif text-xl">{renameTarget.label}</h2>
               <button type="button" onClick={() => setRenameTarget(null)} aria-label="Close"><X size={16} /></button>
@@ -508,7 +508,7 @@ export default function Admin() {
       {/* Add Public Item Modal */}
       {addingItem && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-sm">
-          <form onSubmit={handleAddItem} className="w-full max-w-lg space-y-4 rounded-2xl border bg-[var(--card)] p-6 shadow-xl">
+          <form onSubmit={handleAddItem} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border bg-[var(--card)] p-5 sm:p-6 shadow-xl">
             <div className="flex items-center justify-between">
               <h2 className="font-serif text-xl">Add public item</h2>
               <button type="button" onClick={() => setAddingItem(false)} aria-label="Close"><X size={16} /></button>

@@ -47,14 +47,14 @@ export default function Dashboard() {
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 sm:space-y-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-[#5243c2] dark:text-[#a89fff]">Dashboard</p>
           <h1 className="mt-1 font-serif text-3xl sm:text-4xl font-semibold">{greeting}, {user?.name?.split(" ")[0] ?? "there"}</h1>
         </div>
         <div className="relative">
-          <button onClick={() => setMenu(!menu)} aria-expanded={menu} className="inline-flex items-center gap-2 rounded-full bg-[#5243c2] px-5 py-2.5 text-sm text-white"><Plus size={16} className={`transition ${menu ? "rotate-45" : ""}`} /> New</button>
+          <button onClick={() => setMenu(!menu)} aria-expanded={menu} className="inline-flex items-center gap-2 rounded-full bg-[#5243c2] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#4336a3] active:scale-95"><Plus size={16} className={`transition ${menu ? "rotate-45" : ""}`} /> New</button>
           {menu && (
             <div className="page absolute right-0 z-20 mt-2 w-48 rounded-2xl border bg-[var(--card)] p-2 shadow-xl">
               {([["folder", "New Folder"], ["note", "New Note"], ["link", "New Link"], ["file", "Upload File"]] as const).map(([k, label]) => (
@@ -64,9 +64,9 @@ export default function Dashboard() {
           )}
         </div>
       </div>
-      <Link to="/library" className="flex items-center gap-3 rounded-2xl border bg-[var(--card)] px-5 py-4 text-slate-500 hover:border-[#5243c2]/50">
-        <Search size={20} className="text-[#5243c2]" /> Search notes, links, or files…
-        <kbd className="ml-auto text-xs">⌘K</kbd>
+      <Link to="/library" className="flex items-center gap-3 rounded-2xl border bg-[var(--card)] px-4 sm:px-5 py-3.5 sm:py-4 text-slate-500 transition hover:border-[#5243c2]/50 active:scale-[0.99]">
+        <Search size={20} className="text-[#5243c2] shrink-0" /> <span className="truncate">Search notes, links, or files…</span>
+        <kbd className="hidden sm:inline ml-auto text-xs">⌘K</kbd>
       </Link>
       {error && <p className="text-red-600">{error}</p>}
       {section("Pinned", <Pin size={16} className="text-[#5243c2]" />, read("pinned"))}
@@ -78,7 +78,7 @@ export default function Dashboard() {
         {folders.length === 0 && <p className="rounded-2xl border border-dashed p-8 text-center text-[var(--muted)]">No folders yet. Create your first study folder.</p>}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {folders.map((f) => (
-            <article key={f.id} className="group flex items-center gap-2 rounded-2xl border bg-[var(--card)] p-4">
+            <article key={f.id} className="group flex items-center gap-2 rounded-2xl border bg-[var(--card)] p-4 transition hover:-translate-y-0.5 hover:border-[#5243c2]/40 hover:shadow-sm active:scale-[0.98]">
               <Link to={`/folders/${f.id}`} state={{ name: f.name }} className="flex min-w-0 flex-1 items-center gap-3.5">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#ece9fc] text-[#5243c2] dark:bg-[#2a2450] dark:text-[#a89fff]"><Folder size={20} /></span>
                 <span className="min-w-0">

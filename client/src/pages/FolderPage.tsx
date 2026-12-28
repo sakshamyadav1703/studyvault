@@ -122,7 +122,7 @@ function FolderView({ id }: { id: string }) {
               {info.visibility === "public" ? <><Globe size={14} />Public folder</> : <><Lock size={14} />Private folder</>}
             </button>
           )}
-          <input value={newFolder} onChange={(e) => setNewFolder(e.target.value)} maxLength={100} placeholder="New folder (e.g. Sem 5 - DBMS)" className="w-56 !rounded-full border px-4 py-2 text-sm sm:w-64" />
+          <input value={newFolder} onChange={(e) => setNewFolder(e.target.value)} maxLength={100} placeholder="New folder (e.g. Sem 5 - DBMS)" className="min-w-0 flex-1 !rounded-full border px-4 py-2 text-sm sm:flex-none sm:w-64" />
           <button disabled={busy} className={primary}><FolderPlus size={16} />Add</button>
         </form>
       </div>
@@ -147,7 +147,7 @@ function FolderView({ id }: { id: string }) {
                 const pinned = isPinned(i.id);
                 const show = () => { setOpen(i.id); addRecent(i); };
                 return (
-                  <div key={i.id} className="flex items-center justify-between gap-3 py-3.5">
+                  <div key={i.id} className="flex flex-col gap-2.5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                     <button onClick={show} className="group flex min-w-0 flex-1 items-center gap-3 text-left">
                       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border bg-[var(--bg)] text-[#5243c2]"><Icon size={16} /></span>
                       <span className="min-w-0">
@@ -157,7 +157,7 @@ function FolderView({ id }: { id: string }) {
                         {!!i.tags?.length && <span className="block truncate text-xs text-[#5243c2]">{i.tags.map((t) => "#" + t).join(" ")}</span>}
                       </span>
                     </button>
-                    <div className="flex shrink-0 items-center gap-1">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1 sm:justify-end">
                       <button onClick={() => toggleVisibility(i)} className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs ${i.visibility === "public" ? "bg-[#e6f7f0] text-[#157347]" : "text-[var(--muted)]"}`}>
                         {i.visibility === "public" ? <><Globe size={12} />Public</> : <><Lock size={12} />Private</>}
                       </button>
