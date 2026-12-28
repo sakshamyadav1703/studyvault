@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto'
+import { Readable } from 'node:stream'
+import type { ReadableStream as WebReadableStream } from 'node:stream/web'
 import { Router } from 'express'
 import multer from 'multer'
 import { z } from 'zod'
@@ -99,7 +101,14 @@ router.get('/:id/view', optionalAuth, async (req, res) => {
   const types: Record<string, string> = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg' }
   res.type(types[publicId.split('.').pop()!] ?? 'application/octet-stream')
   res.set('Cache-Control', 'private, no-store')
-  res.send(Buffer.from(await file.arrayBuffer()))
+  if (!file.body) return res.status(502).json({ message: 'Could not load file' })
+  const stream = Readable.fromWeb(file.body as WebReadableStream)
+  stream.on('error', (err) => {
+    console.error('File stream error', err)
+    if (!res.headersSent) res.status(502).json({ message: 'Could not load file' })
+    else res.end()
+  })
+  stream.pipe(res)
 })
 
 export default router

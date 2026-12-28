@@ -3,13 +3,18 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, Plus, RefreshCw, Search, Shield, X } from "lucide-react";
 import { api } from "../lib/api";
 
+const PAGE_SIZE = 50;
+
 type Data = {
+  page?: number;
+  limit?: number;
   totals: Record<"users" | "activeToday" | "activeWeek" | "newWeek" | "items" | "publicItems", number>;
   users: { id: string; name: string; email: string; verified: boolean; created_at: string; last_seen_at: string | null; folders: number; items: number }[];
   activity: { created_at: string; who: string; action: string }[];
   items: { id: string; title: string; type: string; created_at: string; owner: string }[];
   feedback: { id: number; message: string; email: string; created_at: string }[];
   folders?: { id: string; name: string; visibility: string }[];
+  logs?: { id: number; admin_name: string; action: string; target: string; created_at: string }[];
 };
 
 type RenameTarget = { path: string; key: "name" | "title"; value: string; label: string };
@@ -36,7 +41,8 @@ export default function Admin() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"users" | "content" | "activity" | "feedback">("users");
+  const [tab, setTab] = useState<"users" | "content" | "activity" | "feedback" | "logs">("users");
+  const [page, setPage] = useState(1);
 
   // filters
   const [userQuery, setUserQuery] = useState("");
@@ -58,12 +64,13 @@ export default function Admin() {
   const [newLinkUrl, setNewLinkUrl] = useState("");
   const [newFolderId, setNewFolderId] = useState("");
 
-  async function load() {
+  async function load(targetPage = page) {
     setLoading(true);
     setError("");
     try {
-      const res = await api("/admin");
+      const res = await api(`/admin?page=${targetPage}&limit=${PAGE_SIZE}`);
       setData(res);
+      setPage(targetPage);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -73,7 +80,7 @@ export default function Admin() {
 
   useEffect(() => {
     let active = true;
-    api("/admin")
+    api(`/admin?page=1&limit=${PAGE_SIZE}`)
       .then((res) => { if (active) setData(res); })
       .catch((e) => { if (active) setError((e as Error).message); })
       .finally(() => { if (active) setLoading(false); });
@@ -199,7 +206,7 @@ export default function Admin() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={load} disabled={loading} className={`${pillBtn} border bg-[var(--card)]`}>
+          <button onClick={() => load(page)} disabled={loading} className={`${pillBtn} border bg-[var(--card)]`}>
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
           </button>
           <Link to="/profile" className={`${pillBtn} border bg-[var(--card)]`}>
@@ -226,7 +233,7 @@ export default function Admin() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
-          {(["users", "content", "activity", "feedback"] as const).map((t) => (
+          {(["users", "content", "activity", "feedback", "logs"] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -422,6 +429,38 @@ export default function Admin() {
           ))}
         </div>
       )}
+
+      {tab === "logs" && (
+        <ul className={`${box} divide-y text-sm`}>
+          {!(data.logs?.length) && <li className="py-4 text-center text-[var(--muted)]">No admin actions logged yet.</li>}
+          {data.logs?.map((l) => (
+            <li key={l.id} className="py-2.5">
+              <b>{l.admin_name}</b> {l.action}{l.target ? `: ${l.target}` : ""}
+              <span className="block text-xs text-[var(--muted)]">{when(l.created_at)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="flex items-center justify-between pt-2 text-sm">
+        <span className="text-xs text-[var(--muted)]">Page {page}</span>
+        <div className="flex gap-2">
+          <button
+            onClick={() => load(page - 1)}
+            disabled={loading || page <= 1}
+            className={`${pillBtn} border bg-[var(--card)] disabled:opacity-40`}
+          >
+            Previous
+          </button>
+          <button
+            onClick={() => load(page + 1)}
+            disabled={loading || (tab === "users" ? data.users.length : tab === "content" ? data.items.length : tab === "activity" ? data.activity.length : tab === "feedback" ? data.feedback.length : (data.logs?.length ?? 0)) < PAGE_SIZE}
+            className={`${pillBtn} border bg-[var(--card)] disabled:opacity-40`}
+          >
+            Next
+          </button>
+        </div>
+      </div>
 
       {/* Rename Modal */}
       {renameTarget && (

@@ -15,4 +15,8 @@ export async function migrate() {
   await pool.query(`CREATE TABLE IF NOT EXISTS feedback (
     id SERIAL PRIMARY KEY, message TEXT NOT NULL, email TEXT NOT NULL DEFAULT '',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now())`)
+  await pool.query(`CREATE TABLE IF NOT EXISTS admin_logs (
+    id SERIAL PRIMARY KEY, admin_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now())`)
 }

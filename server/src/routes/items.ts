@@ -82,11 +82,16 @@ router.get('/', async (req, res) => {
   res.json({ items: result.rows, page, limit })
 })
 
-// MY LIBRARY: sirf apne items (private + public) mein search
+// MY LIBRARY: search within the user's own items (private + public) with optional pagination
 router.get('/mine', async (req, res) => {
-  const query = z.object({ q: z.string().trim().max(100).default('') }).safeParse(req.query)
+  const query = z.object({
+    q: z.string().trim().max(100).default(''),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(500).default(500),
+  }).safeParse(req.query)
   if (!query.success) return res.status(400).json({ message: 'Invalid query' })
-  const pattern = `%${query.data.q.replace(/[\\%_]/g, '\\$&')}%`
+  const { q, page, limit } = query.data
+  const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`
 
   const result = await pool.query(
     `SELECT i.id, i.type, i.title, i.content, i.link_url, i.visibility,
@@ -99,10 +104,10 @@ router.get('/mine', async (req, res) => {
             OR EXISTS (SELECT 1 FROM item_tags it JOIN tags t ON t.id = it.tag_id
                        WHERE it.item_id = i.id AND t.name ILIKE $2))
      ORDER BY i.created_at DESC, i.id
-     LIMIT 500`,
-    [res.locals.userId, pattern],
+     LIMIT $3 OFFSET $4`,
+    [res.locals.userId, pattern, limit, (page - 1) * limit],
   )
-  res.json({ items: result.rows })
+  res.json({ items: result.rows, page, limit })
 })
 
 // TAGS: item ke saare tags badlo (sirf apne item par)

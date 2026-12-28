@@ -19,7 +19,20 @@ import { rateLimit } from 'express-rate-limit'
 dotenv.config()
 
 export const app = express()
-app.use(cors())
+const allowedOrigins = (process.env.CLIENT_URL ?? '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean)
+
+app.use(cors({
+  origin(origin, cb) {
+    // Allow same-origin/non-browser requests (curl, server tests), configured CLIENT_URL, and localhost in dev
+    if (!origin || allowedOrigins.includes(origin) || (process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))) {
+      return cb(null, true)
+    }
+    return cb(new Error('Not allowed by CORS'))
+  },
+}))
 app.use(express.json())
 
 app.get('/health', (_req, res) => {

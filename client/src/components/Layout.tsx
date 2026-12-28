@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ArrowRight, BookOpen, Compass, Home, Library, LogOut, Moon, Search, Sparkles, Sun } from "lucide-react";
 import QuickSearch from "./QuickSearch";
+import FeedbackButton from "./FeedbackButton";
 import { useAuth } from "../context/AuthContext";
 
 const ROUTES: Record<string, string> = {
@@ -88,6 +89,7 @@ export default function Layout() {
       </header>
       {searching && <QuickSearch onClose={() => setSearching(false)} />}
       <main key={pathname} data-route={route} className="page"><Outlet /></main>
+      <FeedbackButton />
     </>
   );
 }

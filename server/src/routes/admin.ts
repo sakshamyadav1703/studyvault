@@ -30,9 +30,26 @@ const createItemSchema = z.discriminatedUnion('type', [
   }),
 ])
 
+const pageSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(500).default(100),
+})
+
+async function logAdmin(adminId: string, action: string, target: string) {
+  await pool.query(
+    'INSERT INTO admin_logs (admin_id, action, target) VALUES ($1, $2, $3)',
+    [adminId, action, target.slice(0, 200)],
+  ).catch(console.error)
+}
+
 // counts for everyone, titles only for public items: private things stay private
-router.get('/', async (_req, res) => {
-  const [totals, users, activity, feedback, items, folders] = await Promise.all([
+router.get('/', async (req, res) => {
+  const parsed = pageSchema.safeParse(req.query)
+  if (!parsed.success) return res.status(400).json({ message: 'Invalid query' })
+  const { page, limit } = parsed.data
+  const offset = (page - 1) * limit
+
+  const [totals, users, activity, feedback, items, folders, logs] = await Promise.all([
     pool.query(`SELECT
       (SELECT count(*)::int FROM users) AS users,
       (SELECT count(*)::int FROM users WHERE last_seen_at > now() - interval '1 day') AS "activeToday",
@@ -43,7 +60,7 @@ router.get('/', async (_req, res) => {
     pool.query(`SELECT u.id, u.name, u.email, u.email_verified AS verified, u.created_at, u.last_seen_at,
       (SELECT count(*)::int FROM folders WHERE owner_id = u.id) AS folders,
       (SELECT count(*)::int FROM items WHERE owner_id = u.id) AS items
-      FROM users u ORDER BY u.last_seen_at DESC NULLS LAST, u.created_at DESC LIMIT 500`),
+      FROM users u ORDER BY u.last_seen_at DESC NULLS LAST, u.created_at DESC LIMIT $1 OFFSET $2`, [limit, offset]),
     pool.query(`SELECT * FROM (
       SELECT created_at, name AS who, 'signed up' AS action FROM users
       UNION ALL
@@ -52,13 +69,26 @@ router.get('/', async (_req, res) => {
       FROM items i JOIN users u ON u.id = i.owner_id
       UNION ALL
       SELECT s.created_at, u.name, 'starred an item' FROM stars s JOIN users u ON u.id = s.user_id
-    ) a ORDER BY created_at DESC LIMIT 100`),
-    pool.query('SELECT * FROM feedback ORDER BY created_at DESC LIMIT 200'),
+    ) a ORDER BY created_at DESC LIMIT $1 OFFSET $2`, [limit, offset]),
+    pool.query('SELECT * FROM feedback ORDER BY created_at DESC LIMIT $1 OFFSET $2', [limit, offset]),
     pool.query(`SELECT i.id, i.title, i.type, i.created_at, u.name AS owner FROM items i
-      JOIN users u ON u.id = i.owner_id WHERE i.visibility = 'public' ORDER BY i.created_at DESC LIMIT 500`),
+      JOIN users u ON u.id = i.owner_id WHERE i.visibility = 'public' ORDER BY i.created_at DESC LIMIT $1 OFFSET $2`, [limit, offset]),
     pool.query('SELECT id, name, visibility FROM folders WHERE owner_id = $1 ORDER BY name ASC LIMIT 200', [res.locals.userId]),
+    pool.query(`SELECT l.id, l.action, l.target, l.created_at, COALESCE(u.name, 'Admin') AS admin_name
+      FROM admin_logs l LEFT JOIN users u ON u.id = l.admin_id
+      ORDER BY l.created_at DESC LIMIT $1 OFFSET $2`, [limit, offset]),
   ])
-  res.json({ totals: totals.rows[0], users: users.rows, activity: activity.rows, feedback: feedback.rows, items: items.rows, folders: folders.rows })
+  res.json({
+    page,
+    limit,
+    totals: totals.rows[0],
+    users: users.rows,
+    activity: activity.rows,
+    feedback: feedback.rows,
+    items: items.rows,
+    folders: folders.rows,
+    logs: logs.rows,
+  })
 })
 
 // add a public note or link directly under the admin account
@@ -102,6 +132,7 @@ router.post('/items', async (req, res) => {
       data.type === 'link' ? data.linkUrl : null,
     ],
   )
+  await logAdmin(ownerId, `added public ${data.type}`, data.title)
   res.status(201).json({ item: result.rows[0] })
 })
 
@@ -111,18 +142,21 @@ router.patch('/items/:id', async (req, res) => {
   const body = z.object({ title: z.string().trim().min(1).max(150).optional(), visibility: z.literal('private').optional() }).safeParse(req.body)
   if (!id.success || !body.success) return res.status(400).json({ message: 'Invalid input' })
   const r = await pool.query(
-    `UPDATE items SET title = COALESCE($2, title), visibility = COALESCE($3, visibility) WHERE id = $1 AND visibility = 'public'`,
+    `UPDATE items SET title = COALESCE($2, title), visibility = COALESCE($3, visibility) WHERE id = $1 AND visibility = 'public' RETURNING title`,
     [id.data, body.data.title ?? null, body.data.visibility ?? null])
   if (!r.rowCount) return res.status(404).json({ message: 'Item not found' })
+  const action = body.data.visibility ? 'made item private' : 'renamed public item'
+  await logAdmin(res.locals.userId, action, r.rows[0].title)
   res.status(204).end()
 })
 
 router.delete('/items/:id', async (req, res) => {
   const id = z.uuid().safeParse(req.params.id)
   if (!id.success) return res.status(400).json({ message: 'Invalid id' })
-  const r = await pool.query(`DELETE FROM items WHERE id = $1 AND visibility = 'public' RETURNING type, file_url`, [id.data])
+  const r = await pool.query(`DELETE FROM items WHERE id = $1 AND visibility = 'public' RETURNING type, title, file_url`, [id.data])
   if (!r.rows[0]) return res.status(404).json({ message: 'Item not found' })
   if (r.rows[0].type === 'file') await deleteFile(r.rows[0].file_url).catch(console.error)
+  await logAdmin(res.locals.userId, `deleted public ${r.rows[0].type}`, r.rows[0].title)
   res.status(204).end()
 })
 
@@ -130,8 +164,9 @@ router.patch('/users/:id', async (req, res) => {
   const id = z.uuid().safeParse(req.params.id)
   const body = z.object({ name: z.string().trim().min(2).max(60) }).safeParse(req.body)
   if (!id.success || !body.success) return res.status(400).json({ message: 'Name must be 2 to 60 characters' })
-  const r = await pool.query('UPDATE users SET name = $2 WHERE id = $1', [id.data, body.data.name])
+  const r = await pool.query('UPDATE users SET name = $2 WHERE id = $1 RETURNING email', [id.data, body.data.name])
   if (!r.rowCount) return res.status(404).json({ message: 'User not found' })
+  await logAdmin(res.locals.userId, 'renamed user', `${r.rows[0].email} -> ${body.data.name}`)
   res.status(204).end()
 })
 
@@ -141,17 +176,19 @@ router.delete('/users/:id', async (req, res) => {
   if (!id.success || id.data === res.locals.userId) return res.status(400).json({ message: 'You cannot delete this account' })
   const client = await pool.connect()
   let fileUrls: string[] = []
+  let deletedEmail = ''
   try {
     await client.query('BEGIN')
     const files = await client.query(`SELECT file_url FROM items WHERE owner_id = $1 AND type = 'file'`, [id.data])
     fileUrls = files.rows.map((f) => f.file_url)
     await client.query(
       `UPDATE items SET star_count = GREATEST(0, star_count - 1) WHERE id IN (SELECT item_id FROM stars WHERE user_id = $1)`, [id.data])
-    const deleted = await client.query('DELETE FROM users WHERE id = $1', [id.data])
+    const deleted = await client.query('DELETE FROM users WHERE id = $1 RETURNING email', [id.data])
     if (!deleted.rowCount) {
       await client.query('ROLLBACK')
       return res.status(404).json({ message: 'User not found' })
     }
+    deletedEmail = deleted.rows[0].email
     await client.query('COMMIT')
   } catch (err) {
     await client.query('ROLLBACK')
@@ -160,14 +197,16 @@ router.delete('/users/:id', async (req, res) => {
     client.release()
   }
   await Promise.allSettled(fileUrls.map((url) => deleteFile(url)))
+  await logAdmin(res.locals.userId, 'deleted user', deletedEmail)
   res.status(204).end()
 })
 
 router.delete('/feedback/:id', async (req, res) => {
   const id = z.coerce.number().int().positive().safeParse(req.params.id)
   if (!id.success) return res.status(400).json({ message: 'Invalid id' })
-  const r = await pool.query('DELETE FROM feedback WHERE id = $1', [id.data])
+  const r = await pool.query('DELETE FROM feedback WHERE id = $1 RETURNING id', [id.data])
   if (!r.rowCount) return res.status(404).json({ message: 'Feedback not found' })
+  await logAdmin(res.locals.userId, 'deleted feedback', `#${r.rows[0].id}`)
   res.status(204).end()
 })
 
