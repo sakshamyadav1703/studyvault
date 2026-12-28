@@ -49,14 +49,14 @@ export default function Dashboard() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 sm:space-y-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase tracking-widest text-[#5243c2] dark:text-[#a89fff]">Dashboard</p>
-          <h1 className="mt-1 font-serif text-3xl sm:text-4xl font-semibold">{greeting}, {user?.name?.split(" ")[0] ?? "there"}</h1>
+          <h1 className="mt-1 truncate font-serif text-3xl sm:text-4xl font-semibold">{greeting}, {user?.name?.split(" ")[0] ?? "there"}</h1>
         </div>
-        <div className="relative">
+        <div className="relative shrink-0">
           <button onClick={() => setMenu(!menu)} aria-expanded={menu} className="inline-flex items-center gap-2 rounded-full bg-[#5243c2] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#4336a3] active:scale-95"><Plus size={16} className={`transition ${menu ? "rotate-45" : ""}`} /> New</button>
           {menu && (
-            <div className="page absolute right-0 z-20 mt-2 w-48 rounded-2xl border bg-[var(--card)] p-2 shadow-xl">
+            <div className="page absolute left-0 sm:left-auto sm:right-0 z-20 mt-2 w-48 max-w-[calc(100vw-2rem)] rounded-2xl border bg-[var(--card)] p-2 shadow-xl">
               {([["folder", "New Folder"], ["note", "New Note"], ["link", "New Link"], ["file", "Upload File"]] as const).map(([k, label]) => (
                 <button key={k} onClick={() => { setAdding(k); setMenu(false); }} className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-[#5243c2]/10">{label}</button>
               ))}
