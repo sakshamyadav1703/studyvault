@@ -1,16 +1,52 @@
 @import "tailwindcss";
 
+:root { --bg:#fbfaf7; --card:#fff; --line:#e7e5ef; --text:#171a2b; --muted:#64677a; --brand:#5243c2; }
+:root.dark { --bg:#0f1117; --card:#171a23; --line:#2a2e3d; --text:#eef0f7; --muted:#a0a5b8; --brand:#7d6ff0; color-scheme:dark; }
+
 @layer base {
-  * { border-color: #e2e8f0; }
-  body { background: #f1f5f9; color: #0f172a; min-height: 100vh; font-family: Inter, system-ui, sans-serif; }
-  input, select, textarea { background: #fff; border-radius: .6rem; max-width: 100%; }
-  input:focus, select:focus, textarea:focus { outline: 2px solid #4f46e5; outline-offset: 1px; }
+  * { border-color: var(--line); }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; font-family: Inter, system-ui, sans-serif; }
+  h1, h2, h3, .logo { font-family: Newsreader, Georgia, serif; letter-spacing: -.01em; }
+  input, select, textarea { background: var(--card); border-radius: .75rem; max-width: 100%; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); }
   button, a { cursor: pointer; font-weight: 500; }
-  button:not(:disabled):hover { filter: brightness(.9); }
-  h1 { letter-spacing: -.02em; }
+  button:not(:disabled):hover { filter: brightness(.92); }
 }
-/* cards and primary colour */
-li.rounded, form.rounded { background: #fff; border-radius: .9rem; padding: 1rem; box-shadow: 0 1px 3px #0f172a14; }
+
+li.rounded, form.rounded, .features article, .mock {
+  background: var(--card); border: 1px solid var(--line); border-radius: 1.1rem; padding: 1.1rem;
+  box-shadow: 0 4px 16px #1a1a4010; transition: transform .2s, box-shadow .2s;
+}
+li.rounded:hover, .features article:hover { transform: translateY(-3px); box-shadow: 0 12px 28px #5243c226; }
 li button, li a { margin-right: .75rem; }
-.bg-blue-600 { background: #4f46e5; border-radius: .6rem; }
-.text-blue-600 { color: #4338ca; }
+.bg-blue-600, .pill { background: var(--brand); color: #fff; border-radius: 999px; }
+.text-blue-600 { color: var(--brand); }
+.pill { display: inline-block; padding: .6rem 1.2rem; }
+.pill.ghost { background: var(--card); color: var(--text); border: 1px solid var(--line); margin-left: .5rem; }
+
+.topbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 1.25rem; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.logo { font-size: 1.35rem; font-weight: 600; } .logo span { color: var(--brand); }
+.topbar nav, .actions { display: flex; align-items: center; gap: .75rem; }
+.topbar nav a { padding: .35rem .7rem; border-radius: .6rem; color: var(--muted); }
+.topbar nav a.active { color: var(--brand); background: color-mix(in srgb, var(--brand) 12%, transparent); }
+
+.page { animation: rise .35s ease; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes float { 50% { transform: rotate(1deg) translateY(-10px); } }
+
+.landing { max-width: 68rem; margin: auto; padding: 1.5rem; }
+.hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 3rem; align-items: center; padding: 3rem 0; }
+.hero h1 { font-size: clamp(2.6rem, 7vw, 4.2rem); line-height: 1.05; margin: 1rem 0; }
+.hero h1 em { color: var(--brand); display: block; }
+.hero p, .features p { color: var(--muted); margin-bottom: 1.25rem; }
+.hero .pill { margin-bottom: .5rem; }
+.tag { color: var(--brand); font-weight: 700; font-size: .85rem; }
+.mock { transform: rotate(2deg); animation: float 6s ease-in-out infinite; }
+.mock div { border: 1px solid var(--line); border-radius: .8rem; padding: .9rem; margin-top: .7rem; }
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+.features span { font-size: 1.6rem; } .features h3 { font-size: 1.2rem; margin: .4rem 0; }
+
+.folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .9rem; margin-top: 1rem; }
+.folder-grid li { display: flex; justify-content: space-between; gap: .5rem; }
+.searchbar { display: flex; justify-content: space-between; margin-top: 1rem; padding: 1rem 1.2rem; background: var(--card); border: 1px solid var(--line); border-radius: 1rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .page, .mock { animation: none; } }

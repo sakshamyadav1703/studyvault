@@ -29,7 +29,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
     : (["email", "password"] as const);
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto mt-20 flex max-w-sm flex-col gap-3 p-4">
+    <form onSubmit={handleSubmit} className="mx-auto mt-16 flex max-w-sm flex-col gap-3 rounded">
       <h1 className="text-2xl font-bold">{mode === "login" ? "Log in to StudyVault" : "Create your StudyVault account"}</h1>
       {fields.map((f) => (
         <input

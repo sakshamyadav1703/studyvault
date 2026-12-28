@@ -1,16 +1,16 @@
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import Folders from "../components/Folders";
-import { Link } from "react-router-dom";
-
 
 export default function Dashboard() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   return (
-    <div className="mx-auto max-w-xl p-6">
-      <h1 className="text-2xl font-bold">Welcome, {user?.name ?? user?.email}</h1>
-      <button onClick={logout} className="mt-4 rounded border px-4 py-2">Log out</button>
-      <Link to="/search" className="ml-3 text-blue-600">🔍 Public search</Link>
-      <Link to="/library" className="ml-3 text-blue-600">📚 My Library</Link>
+    <div className="mx-auto max-w-3xl p-6">
+      <h1 className="text-3xl font-bold">{greeting}, {user?.name?.split(" ")[0] ?? "there"}</h1>
+      <Link to="/library" className="searchbar">🔍 Search your notes, links and files… <kbd>⌘K</kbd></Link>
+      <h2 className="mt-8 text-xl font-bold">Your folders</h2>
       <Folders />
     </div>
   );

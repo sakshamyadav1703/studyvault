@@ -58,7 +58,7 @@ export default function Folders({ parentId }: { parentId?: string }) {
 
       {error && <p className="mt-2 text-red-600">{error}</p>}
 
-      <ul className="mt-4 space-y-2">
+      <ul className="folder-grid">
         {folders.map((f) => (
           <li key={f.id} className="flex justify-between rounded border p-3">
            <Link to={`/folders/${f.id}`} state={{ name: f.name }}>📁 {f.name}</Link>
