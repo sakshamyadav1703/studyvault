@@ -4,7 +4,7 @@ export type Item = {
   visibility?: "private" | "public"; star_count?: number; owner_name?: string; tags?: string[];
 };
 // Pinned and recent are saved in this browser only
-// userId se key banti hai, taaki dobara login par pins na khoyein
+// Key by userId so pinned items persist across logins
 const owner = () => {
   try {
     const part = (localStorage.getItem("token") ?? "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/");

@@ -7,7 +7,7 @@ import { embed } from '../lib/embed'
 const router = Router()
 router.use(requireAuth)
 
-// har item ke saath uska poora folder path, jaise "sem 5 / dbms / unit 1"
+// Include each item's full folder path, e.g. "sem 5 / dbms / unit 1"
 const DOCS = `WITH RECURSIVE paths AS (
     SELECT id, name::text AS path FROM folders WHERE owner_id = $1 AND parent_id IS NULL
     UNION ALL
@@ -57,7 +57,7 @@ router.get('/', async (req, res) => {
 
 // the user's own items that are closest in meaning to q
 export async function closest(userId: string, q: string, limit: number) {
-  // sirf naye ya badle hue items ke embeddings banao
+  // Only generate embeddings for new or modified items
     const stale = await pool.query(
       `${DOCS} SELECT d.id, d.doc, md5(d.doc) AS hash FROM docs d
        LEFT JOIN item_embeddings e ON e.item_id = d.id

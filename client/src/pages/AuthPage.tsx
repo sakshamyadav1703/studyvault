@@ -14,7 +14,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
   if (user) return <Navigate to="/home" replace />;
 
   async function handleSubmit(e: FormEvent) {
-    e.preventDefault(); // page reload rokta hai
+    e.preventDefault(); // Prevent default form reload
     setError("");
     setBusy(true);
     try {

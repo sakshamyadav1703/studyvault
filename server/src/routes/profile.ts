@@ -9,7 +9,7 @@ const ITEMS = `SELECT i.id, i.title, i.type, i.visibility, i.star_count, i.creat
   f.name AS folder, ARRAY(SELECT t.name FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = i.id ORDER BY t.name) AS tags
   FROM items i JOIN folders f ON f.id = i.folder_id`
 
-// share link: bina login, sirf public cheezein (email kabhi nahi)
+// Public share link: no login required, public items only (never exposes email)
 router.get('/u/:handle', async (req, res) => {
   const user = await pool.query('SELECT id, name, handle, headline, bio, topics FROM users WHERE handle = $1', [req.params.handle])
   if (!user.rows[0]) return res.status(404).json({ message: 'Profile not found' })
@@ -31,7 +31,7 @@ router.get('/', requireAuth, async (_req, res) => {
                 FROM items WHERE owner_id = $1 AND created_at > now() - interval '120 days' GROUP BY 1`, [id]),
   ])
   if (!user.rows[0]) return res.status(404).json({ message: 'User not found' })
-  // dusron ke folder ka naam nahi dikhate
+  // Hide other users' folder names
   const { email, email_verified, ...profile } = user.rows[0]
   const isAdmin = Boolean(email_verified && email === process.env.ADMIN_EMAIL?.trim().toLowerCase())
   res.json({ profile, isAdmin, items: items.rows, starred: starred.rows.map((i) => ({ ...i, folder: 'Community Library' })), activity: activity.rows })

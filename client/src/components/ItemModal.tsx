@@ -19,7 +19,7 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  // file popup khulte hi load hoti hai
+  // Load the file preview as soon as the modal opens
   useEffect(() => {
     if (item.type !== "file") return;
     let url = "";

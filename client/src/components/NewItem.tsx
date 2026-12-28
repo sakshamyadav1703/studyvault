@@ -38,7 +38,7 @@ export default function NewItem({ kind, onClose, onSaved }: { kind: Kind; onClos
           const extra = kind === "note" ? { content: get("content") } : { linkUrl: get("linkUrl") };
           data = await api("/items", { method: "POST", body: JSON.stringify({ type: kind, folderId: get("folderId"), title: get("title"), description: get("description"), visibility, ...extra }) });
         }
-        // item ban chuka hai; tags fail hon to dobara save mat karwao
+        // Item is already saved; don't re-submit if saving tags fails
         if (tags.length) await api(`/items/${data.item.id}/tags`, { method: "PUT", body: JSON.stringify({ tags }) }).catch((err) => window.alert(`Saved, but tags failed: ${err.message}`));
       }
       onSaved();

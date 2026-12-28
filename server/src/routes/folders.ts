@@ -5,7 +5,7 @@ import { requireAuth } from '../middleware/auth'
 import { deleteFile } from '../lib/cloudinary'
 
 const router = Router()
-router.use(requireAuth) // is file ke saare routes par login zaroori
+router.use(requireAuth) // All routes in this file require authentication
 
 const name = z.string().trim().min(1).max(100)
 const visibility = z.enum(['private', 'public'])
@@ -19,7 +19,7 @@ const listSchema = z.object({
 })
 const idSchema = z.uuid()
 
-// CREATE: parent folder diya ho to wo aapka hi hona chahiye
+// CREATE: if parentId is provided, it must belong to the user
 router.post('/', async (req, res) => {
   const body = createSchema.safeParse(req.body)
   if (!body.success) return res.status(400).json({ message: 'Invalid input' })
@@ -37,7 +37,7 @@ router.post('/', async (req, res) => {
   res.status(201).json({ folder: result.rows[0] })
 })
 
-// LIST: parentId na ho to top-level folders
+// LIST: returns top-level folders when parentId is omitted
 router.get('/', async (req, res) => {
   const query = listSchema.safeParse(req.query)
   if (!query.success) return res.status(400).json({ message: 'Invalid query' })
@@ -54,7 +54,7 @@ router.get('/', async (req, res) => {
   res.json({ folders: result.rows, page, limit })
 })
 
-// ALL: har level ke folders poore path ke saath (dropdown ke liye)
+// ALL: every folder with its full path (for dropdowns)
 router.get('/all', async (_req, res) => {
   const result = await pool.query(
     `WITH RECURSIVE tree AS (
@@ -88,7 +88,7 @@ router.get('/:id', async (req, res) => {
   res.json({ folder: { ...result.rows[0], parents: parents.rows } })
 })
 
-// UPDATE: visibility badle to is folder ke items bhi badlenge
+// UPDATE: visibility changes cascade to subfolders and items
 router.patch('/:id', async (req, res) => {
   const id = idSchema.safeParse(req.params.id)
   const body = updateSchema.safeParse(req.body)
@@ -118,12 +118,12 @@ router.patch('/:id', async (req, res) => {
   res.json({ folder: result.rows[0] })
 })
 
-// DELETE: andar ke subfolders aur items bhi delete ho jaate hain
+// DELETE: cascades to nested subfolders and items
 router.delete('/:id', async (req, res) => {
   const id = idSchema.safeParse(req.params.id)
   if (!id.success) return res.status(400).json({ message: 'Invalid id' })
 
-  // is folder aur saare andar wale folders ki files pehle note karo
+  // Collect file URLs from this folder and all descendants before deleting
   const files = await pool.query(
     `WITH RECURSIVE tree AS (
        SELECT id FROM folders WHERE id = $1 AND owner_id = $2
@@ -140,7 +140,7 @@ router.delete('/:id', async (req, res) => {
     res.locals.userId,
   ])
   if (!result.rowCount) return res.status(404).json({ message: 'Folder not found' })
-  // database ke baad Cloudinary se bhi hatao
+  // Remove files from Cloudinary after deleting database rows
   await Promise.allSettled(files.rows.map((f) => deleteFile(f.file_url)))
   res.status(204).end()
 })

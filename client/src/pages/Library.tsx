@@ -20,7 +20,7 @@ type Item = {
 
 export default function Library() {
   const [q, setQ] = useState("");
-  const [aiQuery, setAiQuery] = useState(""); // button dabane par hi set hota hai
+  const [aiQuery, setAiQuery] = useState(""); // Updated only when the user clicks the button
   const ai = aiQuery !== "" && aiQuery === q;
   const [items, setItems] = useState<Item[]>([]);
   const [error, setError] = useState("");
@@ -39,7 +39,7 @@ export default function Library() {
           setError("");
         })
         .catch((err) => !ignore && setError(err.message));
-    }, 300); // typing rukne par hi request
+    }, 300); // Debounce request until typing stops
     return () => {
       ignore = true;
       clearTimeout(timer);

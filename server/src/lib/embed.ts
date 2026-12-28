@@ -1,6 +1,6 @@
 const MODEL = 'models/gemini-embedding-2'
 
-// text ko numbers (vector) mein badalta hai: same matlab = paas paas vectors
+// Converts text into embedding vectors so similar meanings sit close together
 export async function embed(texts: string[]): Promise<string[]> {
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/${MODEL}:batchEmbedContents`,

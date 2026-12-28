@@ -19,7 +19,7 @@ router.get('/', async (req, res) => {
   try {
     viewer = (jwt.verify(req.headers.authorization?.split(' ')[1] ?? '', process.env.JWT_SECRET!) as { userId: string }).userId
   } catch { /* guest */ }
-  const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%` // aadhe shabd se bhi match
+  const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%` // Match partial words too
 
   const result = await pool.query(
     `SELECT i.id, i.type, i.title, i.description, i.content, i.link_url,

@@ -9,7 +9,7 @@ import { requireAuth } from '../middleware/auth'
 
 const router = Router()
 
-// Input ke rules
+// Validation rules
 const signupSchema = z.object({
   name: z.string().trim().min(2),
   email: z.string().trim().toLowerCase().pipe(z.email()),
@@ -85,7 +85,7 @@ router.post('/google', async (req, res) => {
     .catch(() => null)
   const p = ticket?.getPayload()
   const email = p?.email?.toLowerCase()
-  // sirf wahi email jiska maalik Google khud hai
+  // Only accept Google-verified Gmail or Workspace accounts
   if (!p || !email || !p.email_verified || !(email.endsWith('@gmail.com') || p.hd)) {
     return res.status(401).json({ message: 'Google sign-in failed' })
   }
@@ -126,7 +126,7 @@ router.post('/forgot', async (req, res) => {
   )
   if (result.rows[0]) sendMail(result.rows[0].email, 'Reset your StudyVault password',
     `Open this link within 30 minutes to set a new password:\n${process.env.CLIENT_URL}/reset-password#${token}`).catch(console.error)
-  // email registered hai ya nahi, ye nahi batate
+  // Do not reveal whether the email is registered
   res.json({ message: 'If that email is registered, a reset link is on its way.' })
 })
 

@@ -49,7 +49,7 @@ app.get('/health/db', async (_req, res) => {
   }
 })
 
-// ek email par 15 minute mein max 10 galat login
+// Max 10 failed login attempts per email every 15 minutes
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -59,7 +59,7 @@ const loginLimiter = rateLimit({
 })
 app.use('/api/auth/login', loginLimiter)
 
-// poori site par 1 ghante mein max 100 signup
+// Max 100 sign-ups per hour site-wide
 app.use('/api/auth/signup', rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 100,
@@ -75,7 +75,7 @@ app.use('/api/auth/forgot', rateLimit({
   message: { message: 'Too many requests. Please try again later.' },
 }))
 
-// har login session: 1 minute mein max 10 AI/smart search
+// Max 10 AI/smart searches per minute per session
 app.use('/api/smart', rateLimit({
   windowMs: 60 * 1000,
   limit: 10,
@@ -84,7 +84,7 @@ app.use('/api/smart', rateLimit({
   message: { message: 'Too many searches. Please wait a minute.' },
 }))
 
-// feedback: poori site par 1 ghante mein max 30
+// Max 30 feedback submissions per hour site-wide
 app.post('/api/feedback', rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 30,
@@ -102,7 +102,7 @@ app.use('/api/search', searchRoutes)
 app.use('/api/smart', smartRoutes)
 app.use('/api/ask', rateLimit({ windowMs: 60 * 1000, limit: 5, keyGenerator: (req) => req.headers.authorization ?? 'guest',
   message: { message: 'Too many questions. Please wait a minute.' } }), askRoutes)
-// koi bhi server error: terminal mein log, browser ko saaf JSON message
+// Global error handler: log internally, return clean JSON to client
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err)
   const status = err.status ?? 500

@@ -1,7 +1,7 @@
 import 'dotenv/config'
 import { v2 as cloudinary } from 'cloudinary'
 
-// authenticated = bina signature ke koi file nahi khol sakta
+// authenticated = files require a signed URL to access
 const options = { resource_type: 'raw', type: 'authenticated' } as const
 
 export function uploadFile(buffer: Buffer, publicId: string) {

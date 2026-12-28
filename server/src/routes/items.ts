@@ -110,7 +110,7 @@ router.get('/mine', async (req, res) => {
   res.json({ items: result.rows, page, limit })
 })
 
-// TAGS: item ke saare tags badlo (sirf apne item par)
+// TAGS: replace all tags on an item owned by the user
 router.put('/:id/tags', async (req, res) => {
   const id = idSchema.safeParse(req.params.id)
   const body = z.object({ tags: z.array(z.string().trim().toLowerCase().min(1).max(30)).max(8) }).safeParse(req.body)
@@ -183,7 +183,7 @@ router.delete('/:id', async (req, res) => {
   res.status(204).end()
 })
 
-// Star lagana: ek user, ek item, ek hi star
+// Add star: one star per user per item
 router.put('/:id/star', async (req, res) => {
   const id = idSchema.safeParse(req.params.id)
   if (!id.success) return res.status(400).json({ message: 'Invalid id' })
@@ -205,7 +205,7 @@ router.put('/:id/star', async (req, res) => {
   res.json({ starred: true, starCount: result.rows[0].star_count })
 })
 
-// Star hatana
+// Remove star
 router.delete('/:id/star', async (req, res) => {
   const id = idSchema.safeParse(req.params.id)
   if (!id.success) return res.status(400).json({ message: 'Invalid id' })

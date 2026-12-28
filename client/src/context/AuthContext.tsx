@@ -16,7 +16,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(() => !!localStorage.getItem("token"));
 
-  // Page refresh pe token se user wapas lao
+  // Restore the user from token on page refresh
   useEffect(() => {
     if (!localStorage.getItem("token")) return;
     api("/auth/me")

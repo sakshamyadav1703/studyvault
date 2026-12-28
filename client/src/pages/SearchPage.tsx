@@ -37,7 +37,7 @@ export default function SearchPage() {
     }
   }, []);
 
-  // typing rukne par search
+  // Debounce search until typing stops
   useEffect(() => {
     const timer = setTimeout(() => search(q), 250);
     return () => clearTimeout(timer);

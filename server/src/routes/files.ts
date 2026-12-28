@@ -11,7 +11,7 @@ import { uploadFile, deleteFile, downloadUrl } from '../lib/cloudinary'
 const router = Router()
 
 
-// multer file ko memory mein leta hai, max 10 MB
+// Keep uploaded file in memory via multer (max 10 MB)
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024, files: 1 },
@@ -24,7 +24,7 @@ const uploadSchema = z.object({
   visibility: z.enum(['private', 'public']).default('private'),
 })
 
-// extension par bharosa nahi: file ke shuru ke bytes dekhte hain
+// Do not trust file extensions; inspect magic bytes instead
 function detectType(b: Buffer) {
   if (b.subarray(0, 5).toString() === '%PDF-') return 'pdf'
   if (b.subarray(0, 4).toString('hex') === '89504e47') return 'png'
@@ -62,12 +62,12 @@ router.post('/', requireAuth,(req, res, next) => {
     )
     res.status(201).json({ item: result.rows[0] })
   } catch (err) {
-    await deleteFile(publicId) // DB fail ho to file bhi hata do
+    await deleteFile(publicId) // Clean up uploaded file if the DB insert fails
     throw err
   }
 })
 
-// Download link: apni file, ya kisi ki public file
+// Download link: allowed for the owner or any public file
 router.get('/:id',  optionalAuth,async (req, res) => {
   const id = z.uuid().safeParse(req.params.id)
   if (!id.success) return res.status(400).json({ message: 'Invalid id' })
@@ -82,7 +82,7 @@ router.get('/:id',  optionalAuth,async (req, res) => {
   res.json({ url: downloadUrl(result.rows[0].file_url) })
 })
 
-// Preview: file server se hokar aati hai, taaki browser mein khul sake
+// Preview: stream the file through the server so it opens inline in the browser
 router.get('/:id/view', optionalAuth, async (req, res) => {
   const id = z.uuid().safeParse(req.params.id)
   if (!id.success) return res.status(400).json({ message: 'Invalid id' })
