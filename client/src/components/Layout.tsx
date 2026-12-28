@@ -16,6 +16,12 @@ export default function Layout() {
     localStorage.setItem("theme", dark ? "dark" : "light");
   }, [dark]);
 
+  // app pages get their own background colour
+  useEffect(() => {
+    const inApp = ["/home", "/library", "/search"].includes(pathname) || pathname.startsWith("/folders/");
+    document.documentElement.classList.toggle("app-bg", inApp);
+  }, [pathname]);
+
   // Cmd/Ctrl + K opens quick search
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -31,7 +37,7 @@ export default function Layout() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-slate-200/70 dark:border-slate-800/80 bg-[#faf9f5]/90 dark:bg-[#111118]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-slate-200/70 dark:border-slate-800/80 bg-[var(--bg)]/90 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-6">
             <Link to="/" onClick={() => { setSearching(false); window.scrollTo(0, 0); }} className="flex items-center gap-2.5">

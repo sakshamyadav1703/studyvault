@@ -92,3 +92,7 @@ button, a { transition: color .15s, background-color .15s, transform .15s, filte
 button:not(:disabled):active { transform: scale(.96); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .compact article { padding: .6rem; gap: .4rem; }
+
+/* app pages: cool blue, landing page stays cream */
+:root.app-bg { --bg:#edf2fc; --line:#dbe3f3; }
+:root.dark.app-bg { --bg:#0d1526; --card:#152036; --line:#26334f; }
