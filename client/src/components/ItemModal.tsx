@@ -5,13 +5,13 @@ import { api } from "../lib/api";
 import type { Item } from "../lib/local";
 
 type Props = { item: Item; onClose: () => void; pinned: boolean; onTogglePin: () => void; onToggleVisibility?: () => void; onSaved?: () => void };
-const btn = "rounded-xl border bg-[var(--bg)] p-2";
 
 export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggleVisibility, onSaved }: Props) {
   const [draft, setDraft] = useState<{ title: string; value: string } | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [file, setFile] = useState<{ url: string; type: string } | null>(null);
   const [error, setError] = useState("");
+  const btn = `rounded-xl border bg-[var(--bg)] ${expanded ? "p-1.5" : "p-2"}`;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -62,10 +62,10 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
   return createPortal(
     <div className={`fixed inset-0 z-50 flex items-center justify-center bg-[#1a1a2e]/50 backdrop-blur-sm ${expanded ? "" : "p-3 sm:p-6"}`} onClick={onClose} role="dialog" aria-modal="true" aria-label={item.title}>
       <div onClick={(e) => e.stopPropagation()} className={`flex w-full flex-col overflow-hidden bg-[var(--bg)] shadow-2xl ${expanded ? "h-dvh max-w-none" : `rounded-3xl border max-h-[85vh] max-w-3xl ${item.type === "file" ? "h-[85vh]" : ""}`}`}>
-        <div className="flex items-start justify-between gap-4 border-b bg-[var(--card)] px-6 py-4">
+        <div className={`flex justify-between gap-3 border-b bg-[var(--card)] ${expanded ? "items-center px-3 py-1.5" : "items-start px-6 py-4"}`}>
           <div className="min-w-0">
-            <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-[#edeafc] px-2 py-0.5 text-xs font-medium capitalize text-[#5243c2]"><Icon size={12} />{item.type}</span>
-            <h2 className="truncate font-serif text-xl sm:text-2xl">{item.title}</h2>
+            {!expanded && <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-[#edeafc] px-2 py-0.5 text-xs font-medium capitalize text-[#5243c2]"><Icon size={12} />{item.type}</span>}
+            <h2 className={`truncate font-serif ${expanded ? "text-base" : "text-xl sm:text-2xl"}`}>{item.title}</h2>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <button onClick={onTogglePin} title={pinned ? "Unpin" : "Pin item"} className={`${btn} ${pinned ? "!bg-[#fef6e0] text-[#9a6700]" : ""}`}><Pin size={16} /></button>
@@ -74,17 +74,18 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
                 {item.visibility === "public" ? <><Globe size={14} />Public</> : <><Lock size={14} />Private</>}
               </button>
             )}
+            {expanded && item.type === "file" && <button onClick={download} aria-label="Download" title="Download" className={btn}><Download size={16} /></button>}
             <button onClick={() => setExpanded(!expanded)} title={expanded ? "Exit full screen" : "Expand preview"} className={btn}>{expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>
             <button onClick={onClose} aria-label="Close preview" className={btn}><X size={16} /></button>
           </div>
         </div>
-        <div className="flex-1 overflow-auto p-5 sm:p-6">
+        <div className={`min-h-0 flex-1 overflow-auto ${expanded ? (item.type === "file" ? "p-0" : "p-3") : "p-5 sm:p-6"}`}>
           {error && <p className="text-red-600">{error}</p>}
           {item.type === "file" && !file && !error && <p>Loading…</p>}
           {file && (file.type.startsWith("image/")
-            ? <img src={file.url} alt={item.title} className="mx-auto max-h-full rounded-2xl border object-contain" />
+            ? <img src={file.url} alt={item.title} className={expanded ? "h-full w-full object-contain" : "mx-auto max-h-full rounded-2xl border object-contain"} />
             : file.type === "application/pdf"
-              ? <iframe src={file.url} title={item.title} className="h-full min-h-[420px] w-full rounded-2xl border bg-white" />
+              ? <iframe src={file.url} title={item.title} className={`h-full w-full bg-white ${expanded ? "block" : "min-h-[420px] rounded-2xl border"}`} />
               : <p className="text-center">No preview for this file type. Use Download below.</p>)}
           {onSaved && item.type !== "file" && !draft && (
             <button onClick={() => setDraft({ title: item.title, value: (item.type === "note" ? item.content : item.link_url) ?? "" })} className="mb-3 rounded-full border px-4 py-1.5 text-sm">Edit</button>
@@ -105,11 +106,11 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
             </div>
           )}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-[var(--card)] px-6 py-3.5">
+        {!expanded && <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-[var(--card)] px-6 py-3.5">
           <span className="text-xs text-[var(--muted)]">Press <kbd className="rounded border px-1.5 py-0.5">Esc</kbd> to close</span>
           {item.type === "link" && <a href={item.link_url ?? "#"} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm">Open link<ExternalLink size={16} /></a>}
           {item.type === "file" && <button onClick={download} className="inline-flex items-center gap-1.5 rounded-full bg-[#5243c2] px-4 py-2 text-sm text-white"><Download size={16} />Download</button>}
-        </div>
+        </div>}
       </div>
     </div>,
     document.body,
