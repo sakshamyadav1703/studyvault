@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Download, ExternalLink, Eye, FileText, Globe, Link2, Lock, Maximize2, Minimize2, Pin, X } from "lucide-react";
 import { api } from "../lib/api";
+import PdfPages from "./PdfPages";
 import type { Item } from "../lib/local";
 
 type Props = { item: Item; onClose: () => void; pinned: boolean; onTogglePin: () => void; onToggleVisibility?: () => void; onSaved?: () => void };
@@ -76,10 +77,10 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
 
   const Icon = item.type === "file" ? FileText : item.type === "note" ? Eye : Link2;
   return createPortal(
-    <div className={`fixed inset-0 z-50 flex items-center justify-center bg-[#1a1a2e]/50 backdrop-blur-sm ${expanded ? "" : "p-3 sm:p-6"}`} onClick={onClose} role="dialog" aria-modal="true" aria-label={item.title}>
-      <div onClick={(e) => e.stopPropagation()} className={`flex w-full flex-col overflow-hidden bg-[var(--bg)] shadow-2xl ${expanded ? "h-dvh max-w-none" : `rounded-3xl border max-h-[85vh] max-w-3xl ${item.type === "file" ? "h-[85vh]" : ""}`}`}>
-        <div className={`flex justify-between gap-3 border-b bg-[var(--card)] ${expanded ? "items-center px-3 py-1.5" : "items-start px-6 py-4"}`}>
-          <div className="min-w-0">
+    <div className={`fixed inset-0 z-50 flex items-center justify-center bg-[#1a1a2e]/50 backdrop-blur-sm ${expanded ? "" : "p-2 sm:p-6"}`} onClick={onClose} role="dialog" aria-modal="true" aria-label={item.title}>
+      <div onClick={(e) => e.stopPropagation()} className={`flex w-full flex-col overflow-hidden bg-[var(--bg)] shadow-2xl ${expanded ? "h-dvh max-w-none" : `rounded-3xl border max-h-[92dvh] sm:max-h-[85vh] max-w-3xl ${item.type === "file" ? "h-[92dvh] sm:h-[85vh]" : ""}`}`}>
+        <div className={`flex flex-wrap justify-between gap-2 border-b sm:flex-nowrap sm:gap-3 bg-[var(--card)] ${expanded ? "items-center px-3 py-1.5" : "items-start px-4 py-3 sm:px-6 sm:py-4"}`}>
+          <div className="w-full min-w-0 sm:w-auto">
             {!expanded && <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-[#edeafc] px-2 py-0.5 text-xs font-medium capitalize text-[#5243c2]"><Icon size={12} />{item.type}</span>}
             <h2 className={`truncate font-serif ${expanded ? "text-base" : "text-xl sm:text-2xl"}`}>{item.title}</h2>
           </div>
@@ -100,7 +101,9 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
           {item.type === "file" && !file && !error && <p>Loading…</p>}
           {file && (file.type.startsWith("image/")
             ? <img src={file.url} alt={item.title} className={expanded ? "h-full w-full object-contain" : "mx-auto max-h-full rounded-2xl border object-contain"} />
-            : file.type === "application/pdf"
+            : file.type === "application/pdf" && window.matchMedia("(pointer: coarse)").matches
+              ? <PdfPages url={file.url} />
+              : file.type === "application/pdf"
               ? <iframe src={file.url} title={item.title} className={`h-full w-full bg-white ${expanded ? "block" : "min-h-[420px] rounded-2xl border"}`} />
               : <p className="text-center">No preview for this file type. Use Download below.</p>)}
           {onSaved && item.type !== "file" && !draft && (
@@ -123,7 +126,7 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
           )}
         </div>
         {!expanded && <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-[var(--card)] px-6 py-3.5">
-          <span className="text-xs text-[var(--muted)]">Press <kbd className="rounded border px-1.5 py-0.5">Esc</kbd> to close</span>
+          <span className="hidden text-xs text-[var(--muted)] sm:inline">Press <kbd className="rounded border px-1.5 py-0.5">Esc</kbd> to close</span>
           {canMove && (
             <label className="flex items-center gap-2 text-sm">
               Move to

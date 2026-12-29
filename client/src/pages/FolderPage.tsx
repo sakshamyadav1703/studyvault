@@ -124,7 +124,7 @@ function FolderView({ id }: { id: string }) {
               {info.visibility === "public" ? <><Globe size={14} />Public folder</> : <><Lock size={14} />Private folder</>}
             </button>
           )}
-          <input value={newFolder} onChange={(e) => setNewFolder(e.target.value)} maxLength={100} placeholder="New folder (e.g. Sem 5 - DBMS)" className="min-w-0 flex-1 !rounded-full border px-4 py-2 text-sm sm:flex-none sm:w-64" />
+          <input value={newFolder} onChange={(e) => setNewFolder(e.target.value)} maxLength={100} placeholder="New folder (e.g. Sem 5 - DBMS)" className="min-w-0 flex-1 !rounded-full border px-4 py-2 text-sm basis-full sm:basis-auto sm:flex-none sm:w-64" />
           <button disabled={busy} className={primary}><FolderPlus size={16} />Add</button>
         </form>
       </div>

@@ -51,7 +51,7 @@ export default function Dashboard() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase tracking-widest text-[#5243c2] dark:text-[#a89fff]">Dashboard</p>
-          <h1 className="mt-1 truncate font-serif text-3xl sm:text-4xl font-semibold">{greeting}, {user?.name?.split(" ")[0] ?? "there"}</h1>
+          <h1 className="mt-1 break-words sm:truncate font-serif text-3xl sm:text-4xl font-semibold">{greeting}, {user?.name?.split(" ")[0] ?? "there"}</h1>
         </div>
         <div className="relative shrink-0">
           <button onClick={() => setMenu(!menu)} aria-expanded={menu} className="inline-flex items-center gap-2 rounded-full bg-[#5243c2] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#4336a3] active:scale-95"><Plus size={16} className={`transition ${menu ? "rotate-45" : ""}`} /> New</button>
