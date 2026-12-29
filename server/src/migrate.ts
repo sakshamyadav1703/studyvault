@@ -19,4 +19,10 @@ export async function migrate() {
     id SERIAL PRIMARY KEY, admin_id UUID REFERENCES users(id) ON DELETE SET NULL,
     action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now())`)
+  // text read from PDFs, and the embedded pieces of every item (replaces item_embeddings)
+  await pool.query('ALTER TABLE items ADD COLUMN IF NOT EXISTS file_text TEXT')
+  await pool.query(`CREATE TABLE IF NOT EXISTS item_chunks (
+    item_id UUID NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    n INTEGER NOT NULL, hash TEXT NOT NULL, chunk TEXT NOT NULL,
+    embedding vector(768) NOT NULL, PRIMARY KEY (item_id, n))`)
 }

@@ -4,6 +4,9 @@ import { pool } from '../db'
 import { requireAuth } from '../middleware/auth'
 import { smartLimiter } from '../middleware/limits'
 import { embed } from '../lib/embed'
+import { downloadUrl } from '../lib/cloudinary'
+import { pdfText } from '../lib/pdf'
+import { chunk } from '../lib/chunk'
 
 const router = Router()
 router.use(requireAuth, smartLimiter)
@@ -20,7 +23,8 @@ const DOCS = `WITH RECURSIVE paths AS (
            CASE WHEN i.type <> 'file' THEN i.type
                 WHEN i.file_url LIKE '%.pdf' THEN 'pdf' ELSE 'image' END AS kind,
            'title: ' || i.title || ' | text: ' ||
-           left(concat_ws(' ', (SELECT string_agg(t.name, ' ' ORDER BY t.name) FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = i.id), p.path, i.description, i.content), 6000) AS doc
+           concat_ws(' ', (SELECT string_agg(t.name, ' ' ORDER BY t.name) FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = i.id), p.path, i.description, i.content) AS doc,
+           i.file_text
     FROM items i JOIN paths p ON p.id = i.folder_id
     WHERE i.owner_id = $1
   )`
@@ -49,39 +53,82 @@ router.get('/', async (req, res) => {
     return res.status(503).json({ message: 'AI search is not set up' })
 
   try {
-    res.json({ items: await closest(userId, q, 10) })
+    // passages are only for Ask my notes
+    res.json({ items: (await closest(userId, q, 10)).map(({ passages, ...item }) => item) })
   } catch (err) {
     console.error(err)
     res.status(502).json({ message: 'AI search is not working right now' })
   }
 })
 
-// the user's own items that are closest in meaning to q
-export async function closest(userId: string, q: string, limit: number) {
-  // Only generate embeddings for new or modified items
-    const stale = await pool.query(
-      `${DOCS} SELECT d.id, d.doc, md5(d.doc) AS hash FROM docs d
-       LEFT JOIN item_embeddings e ON e.item_id = d.id
-       WHERE e.hash IS DISTINCT FROM md5(d.doc) LIMIT 100`,
-      [userId],
-    )
-    if (stale.rows.length) {
-      const vectors = await embed(stale.rows.map((r) => r.doc))
-      for (const [n, row] of stale.rows.entries()) {
-        await pool.query(
-          `INSERT INTO item_embeddings (item_id, hash, embedding) VALUES ($1, $2, $3)
-           ON CONFLICT (item_id) DO UPDATE SET hash = $2, embedding = $3`,
-          [row.id, row.hash, vectors[n]],
-        )
-      }
+// read the text of PDFs not read yet, a few per request
+async function readPdfs(userId: string) {
+  const unread = await pool.query(
+    `SELECT id, file_url FROM items
+     WHERE owner_id = $1 AND type = 'file' AND file_url LIKE '%.pdf' AND file_text IS NULL
+     ORDER BY created_at DESC LIMIT 3`,
+    [userId],
+  )
+  for (const { id, file_url } of unread.rows) {
+    try {
+      const file = await fetch(downloadUrl(file_url))
+      if (!file.ok) throw new Error(`Download failed: ${file.status}`)
+      const data = await file.arrayBuffer()
+      // a damaged or locked PDF is saved as empty, so it is not retried every time
+      const text = await pdfText(data).catch((err) => { console.error('Unreadable PDF', id, err); return '' })
+      await pool.query('UPDATE items SET file_text = $1 WHERE id = $2', [text, id])
+    } catch (err) {
+      console.error('Could not fetch PDF', id, err) // tried again next time
     }
+  }
+}
 
-    const [vector] = await embed([`task: search result | query: ${q}`])
-    const result = await pool.query(
-      `${DOCS} SELECT ${COLS} FROM docs d JOIN item_embeddings e ON e.item_id = d.id
-       ORDER BY e.embedding <=> $2::vector LIMIT $3`,
-      [userId, vector, limit],
+// embed new or changed items, up to about 200 pieces per request
+async function indexItems(userId: string) {
+  const full = `concat_ws(' ', d.doc, d.file_text)`
+  const stale = await pool.query(
+    `${DOCS} SELECT d.id, d.title, ${full} AS full, md5(${full}) AS hash FROM docs d
+     LEFT JOIN item_chunks c ON c.item_id = d.id AND c.n = 0
+     WHERE c.hash IS DISTINCT FROM md5(${full}) LIMIT 100`,
+    [userId],
+  )
+  let done = 0
+  for (const item of stale.rows) {
+    if (done >= 200) break
+    const pieces = chunk(item.title, item.full)
+    const vectors: string[] = []
+    for (let at = 0; at < pieces.length; at += 100) vectors.push(...(await embed(pieces.slice(at, at + 100))))
+    await pool.query(
+      `INSERT INTO item_chunks (item_id, n, hash, chunk, embedding)
+       SELECT $1, x.n - 1, $2, x.chunk, x.embedding::vector
+       FROM unnest($3::text[], $4::text[]) WITH ORDINALITY AS x(chunk, embedding, n)
+       ON CONFLICT (item_id, n) DO UPDATE SET hash = excluded.hash, chunk = excluded.chunk, embedding = excluded.embedding`,
+      [item.id, item.hash, pieces, vectors],
     )
+    await pool.query('DELETE FROM item_chunks WHERE item_id = $1 AND n >= $2', [item.id, pieces.length])
+    done += pieces.length
+  }
+}
+
+// the user's own items that are closest in meaning to q, each with its best matching passages
+export async function closest(userId: string, q: string, limit: number) {
+  await readPdfs(userId)
+  await indexItems(userId)
+
+  const [vector] = await embed([`task: search result | query: ${q}`])
+  const result = await pool.query(
+    `${DOCS}, scored AS (
+       SELECT c.item_id, c.chunk, c.embedding <=> $2::vector AS distance,
+              row_number() OVER (PARTITION BY c.item_id ORDER BY c.embedding <=> $2::vector) AS rank
+       FROM item_chunks c JOIN docs d ON d.id = c.item_id
+     ), best AS (
+       SELECT item_id, min(distance) AS distance, string_agg(chunk, E'\\n...\\n' ORDER BY distance) AS passages
+       FROM scored WHERE rank <= 3 GROUP BY item_id
+     )
+     SELECT ${COLS}, b.passages FROM docs d JOIN best b ON b.item_id = d.id
+     ORDER BY b.distance, d.id LIMIT $3`,
+    [userId, vector, limit],
+  )
   return result.rows
 }
 

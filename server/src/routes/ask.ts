@@ -17,7 +17,7 @@ router.post('/', async (req, res) => {
   try {
     const items = await closest(res.locals.userId, body.data.question, 5)
     if (!items.length) return res.json({ answer: 'Add some notes first.', sources: [] })
-    const notes = items.map((i, n) => `[${n + 1}] ${i.title}\n${(i.content ?? '').slice(0, 4000)}`).join('\n\n')
+    const notes = items.map((i, n) => `[${n + 1}] ${i.title}\n${i.passages}`).join('\n\n')
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
