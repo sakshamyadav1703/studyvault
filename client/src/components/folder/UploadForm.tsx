@@ -28,7 +28,7 @@ export default function UploadForm({ folderId: id, visibility: fileVis, onVisibi
     await run(async () => {
       for (const file of files) {
         const body = new FormData();
-        const title = (files.length === 1 && typed) || file.name.replace(/\.[^.]+$/, "") || "Untitled";
+        const title = (files.length === 1 && typed) || file.name.replace(/\.[^.]+$/, "").replace(/[_\s]+/g, " ").trim() || "Untitled";
         body.append("title", title.slice(0, 150));
         body.append("folderId", id);
         body.append("visibility", fileVis);
@@ -49,7 +49,7 @@ export default function UploadForm({ folderId: id, visibility: fileVis, onVisibi
               <h2 className="font-serif text-lg">Upload PDFs or Images</h2>
               <p className="text-xs text-[var(--muted)]">Up to 10 files, 10 MB each</p>
             </div>
-            <input name="title" maxLength={150} placeholder="Title (used for a single file)" className={input} />
+            <input name="title" maxLength={150} placeholder="Title (blank = file name)" className={input} />
             <input name="description" maxLength={500} placeholder="Description (optional)" className={input} />
             <input name="tags" maxLength={200} placeholder="Tags: exam-prep, dbms" className={input} />
             <label onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}

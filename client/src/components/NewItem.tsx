@@ -57,7 +57,7 @@ export default function NewItem({ kind, onClose, onSaved }: { kind: Kind; onClos
           <h3 className="text-xl font-semibold">{names[kind]}</h3>
           <button type="button" onClick={onClose} aria-label="Close"><X size={20} /></button>
         </div>
-        <input name="title" autoFocus required maxLength={kind === "folder" ? 100 : 150} placeholder={kind === "folder" ? "Folder name" : "Title"} className={input} />
+        <input name="title" autoFocus required={kind !== "file"} maxLength={kind === "folder" ? 100 : 150} placeholder={kind === "folder" ? "Folder name" : kind === "file" ? "Title (blank = file name)" : "Title"} className={input} />
         {kind !== "folder" && (
           <>
             <select name="folderId" aria-label="Folder" className={input} value={folderId} onChange={(e) => setFolderId(e.target.value)}>

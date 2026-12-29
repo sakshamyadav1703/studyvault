@@ -544,7 +544,7 @@ export default function Admin() {
             <div className="space-y-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Title</label>
-                <input required maxLength={150} value={newTitle} onChange={(e) => setNewTitle(e.target.value)} className={inputCls} placeholder="e.g., DBMS Cheat Sheet" />
+                <input required={newType !== "file"} maxLength={150} value={newTitle} onChange={(e) => setNewTitle(e.target.value)} className={inputCls} placeholder="e.g., DBMS Cheat Sheet" />
               </div>
 
               <div>

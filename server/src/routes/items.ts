@@ -95,7 +95,7 @@ router.get('/mine', async (req, res) => {
   const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`
 
   const result = await pool.query(
-    `SELECT i.id, i.type, i.title, i.content, i.link_url, i.visibility,
+    `SELECT i.id, i.type, i.title, i.description, i.content, i.link_url, i.visibility,
             i.folder_id, f.name AS folder_name,
             ARRAY(SELECT t.name FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = i.id ORDER BY t.name) AS tags
      FROM items i

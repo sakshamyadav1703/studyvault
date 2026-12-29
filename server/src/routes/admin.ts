@@ -4,7 +4,7 @@ import { requireAuth } from '../middleware/auth'
 import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
 import multer from 'multer'
-import { detectType } from './files'
+import { detectType, titleFromName } from './files'
 import { deleteFile, uploadFile } from '../lib/cloudinary'
 
 const router = Router()
@@ -146,9 +146,9 @@ router.post('/items', async (req, res) => {
 })
 
 // admin only (see router.use above): public files of any type
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } }).single('file')
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 }, defParamCharset: 'utf8' }).single('file')
 const fileSchema = z.object({
-  title: z.string().trim().min(1).max(150),
+  title: z.string().trim().max(150).optional(),
   description: z.string().trim().max(500).optional(),
   folderId: z.uuid().optional(),
 })
@@ -168,6 +168,7 @@ router.post('/files', (req, res, next) => {
   // pdf/png/jpg only when the bytes agree, since those are previewed in the browser
   const named = req.file.originalname.toLowerCase().match(/\.([a-z0-9]{1,10})$/)?.[1] ?? 'bin'
   const ext = detectType(req.file.buffer) ?? (['pdf', 'png', 'jpg'].includes(named) ? 'bin' : named)
+  const title = body.data.title || titleFromName(req.file.originalname)
   const publicId = `studyvault/${randomUUID()}.${ext}`
   await uploadFile(req.file.buffer, publicId)
 
@@ -175,9 +176,9 @@ router.post('/files', (req, res, next) => {
     const result = await pool.query(
       `INSERT INTO items (owner_id, folder_id, type, title, description, file_url, visibility, file_size)
        VALUES ($1, $2, 'file', $3, $4, $5, 'public', $6) RETURNING id, title, type, created_at`,
-      [ownerId, folderId, body.data.title, body.data.description || null, publicId, req.file.size],
+      [ownerId, folderId, title, body.data.description || null, publicId, req.file.size],
     )
-    await logAdmin(ownerId, 'added public file', body.data.title)
+    await logAdmin(ownerId, 'added public file', title)
     res.status(201).json({ item: result.rows[0] })
   } catch (err) {
     await deleteFile(publicId)

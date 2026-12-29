@@ -16,14 +16,19 @@ const router = Router()
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  defParamCharset: 'utf8', // keeps Hindi and other non-English file names readable
 }).single('file')
 
 const uploadSchema = z.object({
   folderId: z.preprocess((v) => v || undefined, z.uuid().optional()),
-  title: z.string().trim().min(1).max(150),
+  title: z.string().trim().max(150).optional(), // blank: taken from the file name
   description: z.string().trim().max(500).optional(),
   visibility: z.enum(['private', 'public']).default('private'),
 })
+
+export function titleFromName(name: string) {
+  return name.replace(/\.[^.]+$/, '').replace(/[_\s]+/g, ' ').trim().slice(0, 150) || 'Untitled'
+}
 
 // Do not trust file extensions; inspect magic bytes instead
 export function detectType(b: Buffer) {
@@ -43,7 +48,8 @@ router.post('/', requireAuth,(req, res, next) => {
   if (!body.success || !req.file) return res.status(400).json({ message: 'Invalid input' })
   const ext = detectType(req.file.buffer)
   if (!ext) return res.status(400).json({ message: 'Only PDF, PNG or JPG allowed' })
-  const { folderId, title, description, visibility } = body.data
+  const { folderId, description, visibility } = body.data
+  const title = body.data.title || titleFromName(req.file.originalname)
 
   const folder = folderId && await pool.query('SELECT 1 FROM folders WHERE id = $1 AND owner_id = $2', [
     folderId,

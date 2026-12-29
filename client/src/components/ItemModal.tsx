@@ -8,7 +8,7 @@ import type { Item } from "../lib/local";
 type Props = { item: Item; onClose: () => void; pinned: boolean; onTogglePin: () => void; onToggleVisibility?: () => void; onSaved?: () => void };
 
 export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggleVisibility, onSaved }: Props) {
-  const [draft, setDraft] = useState<{ title: string; value: string } | null>(null);
+  const [draft, setDraft] = useState<{ title: string; description: string; tags: string; value: string } | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [file, setFile] = useState<{ url: string; type: string } | null>(null);
   const [error, setError] = useState("");
@@ -64,9 +64,12 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
 
   async function save() {
     if (!draft) return;
-    const field = item.type === "note" ? { content: draft.value } : { linkUrl: draft.value };
+    const field = item.type === "note" ? { content: draft.value } : item.type === "link" ? { linkUrl: draft.value } : {};
+    const tags = draft.tags.split(",").map((t) => t.trim().slice(0, 30)).filter(Boolean).slice(0, 8);
     try {
-      await api(`/items/${item.id}`, { method: "PATCH", body: JSON.stringify({ title: draft.title, ...field }) });
+      // a blank title keeps the old one
+      await api(`/items/${item.id}`, { method: "PATCH", body: JSON.stringify({ title: draft.title.trim() || item.title, description: draft.description, ...field }) });
+      if (draft.tags !== (item.tags ?? []).join(", ")) await api(`/items/${item.id}/tags`, { method: "PUT", body: JSON.stringify({ tags }) });
       setDraft(null);
       setError("");
       onSaved?.();
@@ -99,24 +102,27 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
         <div className={`min-h-0 flex-1 overflow-auto ${expanded ? (item.type === "file" ? "p-0" : "p-3") : "p-5 sm:p-6"}`}>
           {error && <p className="text-red-600">{error}</p>}
           {item.type === "file" && !file && !error && <p>Loading…</p>}
-          {file && (file.type.startsWith("image/")
+          {!draft && file && (file.type.startsWith("image/")
             ? <img src={file.url} alt={item.title} className={expanded ? "h-full w-full object-contain" : "mx-auto max-h-full rounded-2xl border object-contain"} />
             : file.type === "application/pdf" && window.matchMedia("(pointer: coarse)").matches
               ? <PdfPages url={file.url} />
               : file.type === "application/pdf"
               ? <iframe src={file.url} title={item.title} className={`h-full w-full bg-white ${expanded ? "block" : "min-h-[420px] rounded-2xl border"}`} />
               : <p className="text-center">No preview for this file type. Use Download below.</p>)}
-          {onSaved && item.type !== "file" && !draft && (
-            <button onClick={() => setDraft({ title: item.title, value: (item.type === "note" ? item.content : item.link_url) ?? "" })} className="mb-3 rounded-full border px-4 py-1.5 text-sm">Edit</button>
+          {onSaved && !draft && (
+            <button onClick={() => setDraft({ title: item.title, description: item.description ?? "", tags: (item.tags ?? []).join(", "), value: (item.type === "note" ? item.content : item.link_url) ?? "" })} className="mb-3 rounded-full border px-4 py-1.5 text-sm">Edit</button>
           )}
           {draft && (
             <div className="space-y-3">
               <input aria-label="Title" value={draft.title} maxLength={150} onChange={(e) => setDraft({ ...draft, title: e.target.value })} className="w-full text-sm" />
-              <textarea aria-label={item.type === "note" ? "Note" : "Link"} rows={item.type === "note" ? 16 : 2} maxLength={20000} value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} className="w-full text-sm" />
+              <input aria-label="Description" placeholder="Description" value={draft.description} maxLength={500} onChange={(e) => setDraft({ ...draft, description: e.target.value })} className="w-full text-sm" />
+              <input aria-label="Tags" placeholder="Tags: exam-prep, dbms" value={draft.tags} maxLength={260} onChange={(e) => setDraft({ ...draft, tags: e.target.value })} className="w-full text-sm" />
+              {item.type !== "file" && <textarea aria-label={item.type === "note" ? "Note" : "Link"} rows={item.type === "note" ? 16 : 2} maxLength={20000} value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} className="w-full text-sm" />}
               <button onClick={save} className="mr-3 rounded-full bg-[#5243c2] px-4 py-2 text-sm text-white">Save</button>
               <button onClick={() => setDraft(null)} className="text-sm">Cancel</button>
             </div>
           )}
+          {!draft && item.description && <p className="mb-3 text-sm text-[var(--muted)]">{item.description}</p>}
           {!draft && item.type === "note" && <div className="whitespace-pre-wrap rounded-2xl border bg-[var(--card)] p-6 leading-relaxed">{item.content || "No note body available."}</div>}
           {!draft && item.type === "link" && (
             <div className="rounded-2xl border bg-[var(--card)] p-6">
