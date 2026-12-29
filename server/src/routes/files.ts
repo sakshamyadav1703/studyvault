@@ -25,7 +25,7 @@ const uploadSchema = z.object({
 })
 
 // Do not trust file extensions; inspect magic bytes instead
-function detectType(b: Buffer) {
+export function detectType(b: Buffer) {
   if (b.subarray(0, 5).toString() === '%PDF-') return 'pdf'
   if (b.subarray(0, 4).toString('hex') === '89504e47') return 'png'
   if (b.subarray(0, 3).toString('hex') === 'ffd8ff') return 'jpg'

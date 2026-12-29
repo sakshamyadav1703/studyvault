@@ -83,7 +83,9 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
           {item.type === "file" && !file && !error && <p>Loading…</p>}
           {file && (file.type.startsWith("image/")
             ? <img src={file.url} alt={item.title} className="mx-auto max-h-full rounded-2xl border object-contain" />
-            : <iframe src={file.url} title={item.title} className="h-full min-h-[420px] w-full rounded-2xl border bg-white" />)}
+            : file.type === "application/pdf"
+              ? <iframe src={file.url} title={item.title} className="h-full min-h-[420px] w-full rounded-2xl border bg-white" />
+              : <p className="text-center">No preview for this file type. Use Download below.</p>)}
           {onSaved && item.type !== "file" && !draft && (
             <button onClick={() => setDraft({ title: item.title, value: (item.type === "note" ? item.content : item.link_url) ?? "" })} className="mb-3 rounded-full border px-4 py-1.5 text-sm">Edit</button>
           )}

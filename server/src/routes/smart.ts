@@ -21,7 +21,8 @@ const DOCS = `WITH RECURSIVE paths AS (
            p.path AS folder_name, i.created_at,
            ARRAY(SELECT t.name FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = i.id ORDER BY t.name) AS tags,
            CASE WHEN i.type <> 'file' THEN i.type
-                WHEN i.file_url LIKE '%.pdf' THEN 'pdf' ELSE 'image' END AS kind,
+                WHEN i.file_url LIKE '%.pdf' THEN 'pdf'
+                WHEN i.file_url ~ '\\.(png|jpg)$' THEN 'image' ELSE 'file' END AS kind,
            'title: ' || i.title || ' | text: ' ||
            concat_ws(' ', (SELECT string_agg(t.name, ' ' ORDER BY t.name) FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = i.id), p.path, i.description, i.content) AS doc,
            i.file_text

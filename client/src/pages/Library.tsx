@@ -9,7 +9,7 @@ import AiNotice from "../components/AiNotice";
 type Item = {
   id: string;
   type: "note" | "link" | "file";
-  kind: "note" | "link" | "pdf" | "image";
+  kind: "note" | "link" | "pdf" | "image" | "file";
   title: string;
   content: string | null;
   link_url: string | null;
@@ -26,6 +26,7 @@ const TYPE_PILLS = [
   ["link", "Links"],
   ["pdf", "PDFs"],
   ["image", "Images"],
+  ["file", "Other files"],
 ] as const;
 
 export default function Library() {

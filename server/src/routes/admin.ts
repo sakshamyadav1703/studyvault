@@ -2,7 +2,10 @@ import { Router } from 'express'
 import { pool } from '../db'
 import { requireAuth } from '../middleware/auth'
 import { z } from 'zod'
-import { deleteFile } from '../lib/cloudinary'
+import { randomUUID } from 'node:crypto'
+import multer from 'multer'
+import { detectType } from './files'
+import { deleteFile, uploadFile } from '../lib/cloudinary'
 
 const router = Router()
 router.use(requireAuth, async (_req, res, next) => {
@@ -40,6 +43,24 @@ async function logAdmin(adminId: string, action: string, target: string) {
     'INSERT INTO admin_logs (admin_id, action, target) VALUES ($1, $2, $3)',
     [adminId, action, target.slice(0, 200)],
   ).catch(console.error)
+}
+
+// the chosen folder if the admin owns it, otherwise their Community folder
+async function publicFolder(ownerId: string, folderId?: string): Promise<string | null> {
+  if (folderId) {
+    const ok = await pool.query('SELECT 1 FROM folders WHERE id = $1 AND owner_id = $2', [folderId, ownerId])
+    return ok.rowCount ? folderId : null
+  }
+  const existing = await pool.query(
+    `SELECT id FROM folders WHERE owner_id = $1 AND lower(name) = 'community' ORDER BY created_at ASC LIMIT 1`,
+    [ownerId],
+  )
+  if (existing.rows[0]) return existing.rows[0].id
+  const created = await pool.query(
+    `INSERT INTO folders (owner_id, name, visibility) VALUES ($1, 'Community', 'public') RETURNING id`,
+    [ownerId],
+  )
+  return created.rows[0].id
 }
 
 // counts for everyone, titles only for public items: private things stay private
@@ -103,25 +124,8 @@ router.post('/items', async (req, res) => {
   const data = body.data
   const ownerId = res.locals.userId
 
-  let folderId = data.folderId
-  if (folderId) {
-    const ok = await pool.query('SELECT 1 FROM folders WHERE id = $1 AND owner_id = $2', [folderId, ownerId])
-    if (!ok.rowCount) return res.status(404).json({ message: 'Folder not found' })
-  } else {
-    const existing = await pool.query(
-      `SELECT id FROM folders WHERE owner_id = $1 AND lower(name) = 'community' ORDER BY created_at ASC LIMIT 1`,
-      [ownerId],
-    )
-    if (existing.rows[0]) {
-      folderId = existing.rows[0].id
-    } else {
-      const created = await pool.query(
-        `INSERT INTO folders (owner_id, name, visibility) VALUES ($1, 'Community', 'public') RETURNING id`,
-        [ownerId],
-      )
-      folderId = created.rows[0].id
-    }
-  }
+  const folderId = await publicFolder(ownerId, data.folderId)
+  if (!folderId) return res.status(404).json({ message: 'Folder not found' })
 
   const result = await pool.query(
     `INSERT INTO items (owner_id, folder_id, type, title, description, content, link_url, visibility)
@@ -139,6 +143,46 @@ router.post('/items', async (req, res) => {
   )
   await logAdmin(ownerId, `added public ${data.type}`, data.title)
   res.status(201).json({ item: result.rows[0] })
+})
+
+// admin only (see router.use above): public files of any type
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } }).single('file')
+const fileSchema = z.object({
+  title: z.string().trim().min(1).max(150),
+  description: z.string().trim().max(500).optional(),
+  folderId: z.uuid().optional(),
+})
+
+router.post('/files', (req, res, next) => {
+  upload(req, res, (err) => {
+    if (err) return res.status(400).json({ message: 'Upload failed (max 10 MB, one file)' })
+    next()
+  })
+}, async (req, res) => {
+  const body = fileSchema.safeParse(req.body)
+  if (!body.success || !req.file) return res.status(400).json({ message: 'Invalid input' })
+  const ownerId = res.locals.userId
+  const folderId = await publicFolder(ownerId, body.data.folderId)
+  if (!folderId) return res.status(404).json({ message: 'Folder not found' })
+
+  // pdf/png/jpg only when the bytes agree, since those are previewed in the browser
+  const named = req.file.originalname.toLowerCase().match(/\.([a-z0-9]{1,10})$/)?.[1] ?? 'bin'
+  const ext = detectType(req.file.buffer) ?? (['pdf', 'png', 'jpg'].includes(named) ? 'bin' : named)
+  const publicId = `studyvault/${randomUUID()}.${ext}`
+  await uploadFile(req.file.buffer, publicId)
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO items (owner_id, folder_id, type, title, description, file_url, visibility)
+       VALUES ($1, $2, 'file', $3, $4, $5, 'public') RETURNING id, title, type, created_at`,
+      [ownerId, folderId, body.data.title, body.data.description || null, publicId],
+    )
+    await logAdmin(ownerId, 'added public file', body.data.title)
+    res.status(201).json({ item: result.rows[0] })
+  } catch (err) {
+    await deleteFile(publicId)
+    throw err
+  }
 })
 
 // changes are limited to public items; private ones stay with their owner

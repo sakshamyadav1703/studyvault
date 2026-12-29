@@ -58,12 +58,13 @@ export default function Admin() {
   const [addingItem, setAddingItem] = useState(false);
 
   // add-item form
-  const [newType, setNewType] = useState<"note" | "link">("note");
+  const [newType, setNewType] = useState<"note" | "link" | "file">("note");
   const [newTitle, setNewTitle] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [newContent, setNewContent] = useState("");
   const [newLinkUrl, setNewLinkUrl] = useState("");
   const [newFolderId, setNewFolderId] = useState("");
+  const [newFile, setNewFile] = useState<File | null>(null);
 
   async function load(targetPage = page) {
     setLoading(true);
@@ -125,6 +126,7 @@ export default function Admin() {
     setNewContent("");
     setNewLinkUrl("");
     setNewFolderId("");
+    setNewFile(null);
   }
 
   async function handleAddItem(e: FormEvent) {
@@ -148,7 +150,16 @@ export default function Admin() {
             folderId: newFolderId || undefined,
           };
     try {
-      await api("/admin/items", { method: "POST", body: JSON.stringify(payload) });
+      if (newType === "file") {
+        const form = new FormData();
+        form.append("title", newTitle.trim());
+        if (newDesc.trim()) form.append("description", newDesc.trim());
+        if (newFolderId) form.append("folderId", newFolderId);
+        form.append("file", newFile!);
+        await api("/admin/files", { method: "POST", body: form });
+      } else {
+        await api("/admin/items", { method: "POST", body: JSON.stringify(payload) });
+      }
       setAddingItem(false);
       resetAddForm();
       await load();
@@ -518,7 +529,7 @@ export default function Admin() {
             </div>
 
             <div className="flex gap-2">
-              {(["note", "link"] as const).map((t) => (
+              {(["note", "link", "file"] as const).map((t) => (
                 <button
                   key={t}
                   type="button"
@@ -541,7 +552,12 @@ export default function Admin() {
                 <input maxLength={500} value={newDesc} onChange={(e) => setNewDesc(e.target.value)} className={inputCls} placeholder="Short summary" />
               </div>
 
-              {newType === "note" ? (
+              {newType === "file" ? (
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--muted)]">File (any type, max 10 MB)</label>
+                  <input required type="file" onChange={(e) => setNewFile(e.target.files?.[0] ?? null)} className={inputCls} />
+                </div>
+              ) : newType === "note" ? (
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Content</label>
                   <textarea required rows={5} maxLength={20000} value={newContent} onChange={(e) => setNewContent(e.target.value)} className={inputCls} placeholder="Write the note content…" />
