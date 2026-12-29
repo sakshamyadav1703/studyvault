@@ -7,7 +7,7 @@ const router = Router()
 
 const ITEMS = `SELECT i.id, i.title, i.type, i.visibility, i.star_count, i.created_at, i.content, i.link_url, i.description,
   f.name AS folder, ARRAY(SELECT t.name FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = i.id ORDER BY t.name) AS tags
-  FROM items i JOIN folders f ON f.id = i.folder_id`
+  FROM items i LEFT JOIN folders f ON f.id = i.folder_id`
 
 // Public share link: no login required, public items only (never exposes email)
 router.get('/u/:handle', async (req, res) => {

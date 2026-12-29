@@ -1,4 +1,4 @@
-export type Item = {
+export type Item = { folder_id?: string | null;
   id: string; type: "note" | "link" | "file"; title: string;
   description?: string | null; content?: string | null; link_url?: string | null;
   visibility?: "private" | "public"; star_count?: number; owner_name?: string; tags?: string[];

@@ -4,7 +4,7 @@ import { ArrowRight, Sparkles } from "lucide-react";
 import { api } from "../lib/api";
 import AiNotice from "../components/AiNotice";
 
-type Reply = { answer: string; sources: { id: string; title: string; folderId: string }[] };
+type Reply = { answer: string; sources: { id: string; title: string; folderId: string | null }[] };
 
 const SUGGESTIONS = [
   "Summarize my latest notes",
@@ -102,7 +102,7 @@ export default function AskPage() {
                 {reply.sources.map((s, n) => (
                   <li key={s.id}>
                     <Link
-                      to={`/folders/${s.folderId}`}
+                      to={s.folderId ? `/folders/${s.folderId}` : "/library"}
                       className="flex items-center justify-between gap-2 rounded-xl border bg-[var(--bg)] px-3 py-2 text-xs font-medium text-[#5243c2] transition hover:border-[#5243c2]/40 active:scale-[0.98] dark:text-[#a89fff]"
                     >
                       <span className="truncate">[{n + 1}] {s.title}</span>

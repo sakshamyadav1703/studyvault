@@ -14,7 +14,7 @@ type Item = {
   content: string | null;
   link_url: string | null;
   visibility: "private" | "public";
-  folder_id: string;
+  folder_id: string | null;
   folder_name: string;
   star_count: number;
   tags: string[];

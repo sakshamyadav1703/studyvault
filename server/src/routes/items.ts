@@ -15,7 +15,7 @@ const linkUrl = z.url({ protocol: /^https?$/ })
 const visibility = z.enum(['private', 'public'])
 
 const base = {
-  folderId: z.uuid(),
+  folderId: z.uuid().optional(),
   title,
   description: description.optional(),
   visibility: visibility.default('private'),
@@ -32,7 +32,7 @@ const updateSchema = z.object({
   visibility: visibility.optional(),
 })
 const listSchema = z.object({
-  folderId: z.uuid(),
+  folderId: z.uuid().optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 })
@@ -50,11 +50,11 @@ router.post('/', async (req, res) => {
   const result = await pool.query(
     `INSERT INTO items (owner_id, folder_id, type, title, description, content, link_url, visibility)
      SELECT $1::uuid, $2::uuid, $3::text, $4::text, $5::text, $6::text, $7::text, $8::text
-     WHERE EXISTS (SELECT 1 FROM folders WHERE id = $2::uuid AND owner_id = $1::uuid)
+     WHERE $2::uuid IS NULL OR EXISTS (SELECT 1 FROM folders WHERE id = $2::uuid AND owner_id = $1::uuid)
      RETURNING ${COLUMNS}`,
     [
       res.locals.userId,
-      item.folderId,
+      item.folderId ?? null,
       item.type,
       item.title,
       item.description ?? null,
@@ -74,10 +74,10 @@ router.get('/', async (req, res) => {
 
   const result = await pool.query(
     `SELECT ${COLUMNS} FROM items
-     WHERE owner_id = $1 AND folder_id = $2
+     WHERE owner_id = $1 AND folder_id IS NOT DISTINCT FROM $2::uuid
      ORDER BY created_at DESC, id
      LIMIT $3 OFFSET $4`,
-    [res.locals.userId, folderId, limit, (page - 1) * limit],
+    [res.locals.userId, folderId ?? null, limit, (page - 1) * limit],
   )
   res.json({ items: result.rows, page, limit })
 })
@@ -98,7 +98,7 @@ router.get('/mine', async (req, res) => {
             i.folder_id, f.name AS folder_name,
             ARRAY(SELECT t.name FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = i.id ORDER BY t.name) AS tags
      FROM items i
-     JOIN folders f ON f.id = i.folder_id
+     LEFT JOIN folders f ON f.id = i.folder_id
      WHERE i.owner_id = $1
        AND (i.title ILIKE $2 OR i.description ILIKE $2 OR i.content ILIKE $2 OR f.name ILIKE $2
             OR EXISTS (SELECT 1 FROM item_tags it JOIN tags t ON t.id = it.tag_id

@@ -91,6 +91,7 @@ export default function Dashboard() {
           ))}
         </div>
       </section>
+      {section("Not in a folder", <Folder size={16} className="text-[#5243c2]" />, items.filter((i) => i.folder_id === null))}
       {section("Recently opened", <Clock size={16} className="text-[#1f7a53]" />, read("recent").slice(0, 3))}
       {adding && <NewItem kind={adding} onClose={() => setAdding(null)} onSaved={load} />}
     </div>

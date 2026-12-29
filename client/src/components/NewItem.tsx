@@ -36,7 +36,7 @@ export default function NewItem({ kind, onClose, onSaved }: { kind: Kind; onClos
           data = await api("/files", { method: "POST", body: form });
         } else {
           const extra = kind === "note" ? { content: get("content") } : { linkUrl: get("linkUrl") };
-          data = await api("/items", { method: "POST", body: JSON.stringify({ type: kind, folderId: get("folderId"), title: get("title"), description: get("description"), visibility, ...extra }) });
+          data = await api("/items", { method: "POST", body: JSON.stringify({ type: kind, folderId: get("folderId") || undefined, title: get("title"), description: get("description"), visibility, ...extra }) });
         }
         // Item is already saved; don't re-submit if saving tags fails
         if (tags.length) await api(`/items/${data.item.id}/tags`, { method: "PUT", body: JSON.stringify({ tags }) }).catch((err) => window.alert(`Saved, but tags failed: ${err.message}`));
@@ -60,8 +60,8 @@ export default function NewItem({ kind, onClose, onSaved }: { kind: Kind; onClos
         <input name="title" autoFocus required maxLength={kind === "folder" ? 100 : 150} placeholder={kind === "folder" ? "Folder name" : "Title"} className={input} />
         {kind !== "folder" && (
           <>
-            <select name="folderId" required className={input} value={folderId} onChange={(e) => setFolderId(e.target.value)}>
-              <option value="" disabled>{folders.length ? "Choose folder" : "Create a folder first"}</option>
+            <select name="folderId" aria-label="Folder" className={input} value={folderId} onChange={(e) => setFolderId(e.target.value)}>
+              <option value="">No folder</option>
               {folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
             <input name="description" maxLength={500} placeholder="Short description (optional)" className={input} />

@@ -18,7 +18,7 @@ const upload = multer({
 }).single('file')
 
 const uploadSchema = z.object({
-  folderId: z.uuid(),
+  folderId: z.preprocess((v) => v || undefined, z.uuid().optional()),
   title: z.string().trim().min(1).max(150),
   description: z.string().trim().max(500).optional(),
   visibility: z.enum(['private', 'public']).default('private'),
@@ -44,11 +44,11 @@ router.post('/', requireAuth,(req, res, next) => {
   if (!ext) return res.status(400).json({ message: 'Only PDF, PNG or JPG allowed' })
   const { folderId, title, description, visibility } = body.data
 
-  const folder = await pool.query('SELECT 1 FROM folders WHERE id = $1 AND owner_id = $2', [
+  const folder = folderId && await pool.query('SELECT 1 FROM folders WHERE id = $1 AND owner_id = $2', [
     folderId,
     res.locals.userId,
   ])
-  if (!folder.rowCount) return res.status(404).json({ message: 'Folder not found' })
+  if (folder && !folder.rowCount) return res.status(404).json({ message: 'Folder not found' })
 
   const publicId = `studyvault/${randomUUID()}.${ext}`
   await uploadFile(req.file.buffer, publicId)
@@ -58,7 +58,7 @@ router.post('/', requireAuth,(req, res, next) => {
       `INSERT INTO items (owner_id, folder_id, type, title, description, file_url, visibility)
        VALUES ($1, $2, 'file', $3, $4, $5, $6)
        RETURNING id, folder_id, type, title, description, visibility, created_at`,
-      [res.locals.userId, folderId, title, description ?? null, publicId, visibility],
+      [res.locals.userId, folderId ?? null, title, description ?? null, publicId, visibility],
     )
     res.status(201).json({ item: result.rows[0] })
   } catch (err) {

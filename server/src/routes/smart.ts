@@ -18,7 +18,7 @@ const DOCS = `WITH RECURSIVE paths AS (
     SELECT f.id, p.path || ' / ' || f.name FROM folders f JOIN paths p ON f.parent_id = p.id
   ), docs AS (
     SELECT i.id, i.type, i.title, i.content, i.link_url, i.visibility, i.folder_id, i.star_count,
-           p.path AS folder_name, i.created_at,
+           coalesce(p.path, '') AS folder_name, i.created_at,
            ARRAY(SELECT t.name FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = i.id ORDER BY t.name) AS tags,
            CASE WHEN i.type <> 'file' THEN i.type
                 WHEN i.file_url LIKE '%.pdf' THEN 'pdf'
@@ -26,7 +26,7 @@ const DOCS = `WITH RECURSIVE paths AS (
            'title: ' || i.title || ' | text: ' ||
            concat_ws(' ', (SELECT string_agg(t.name, ' ' ORDER BY t.name) FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = i.id), p.path, i.description, i.content) AS doc,
            i.file_text
-    FROM items i JOIN paths p ON p.id = i.folder_id
+    FROM items i LEFT JOIN paths p ON p.id = i.folder_id
     WHERE i.owner_id = $1
   )`
 const COLS = 'd.id, d.type, d.kind, d.title, d.content, d.link_url, d.visibility, d.folder_id, d.folder_name, d.tags, d.star_count'
