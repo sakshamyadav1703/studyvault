@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { api } from "../lib/api";
+import AiNotice from "../components/AiNotice";
 
 type Reply = { answer: string; sources: { id: string; title: string; folderId: string }[] };
 
@@ -43,7 +44,8 @@ export default function AskPage() {
         <h1 className="flex items-center gap-2 font-serif text-3xl">
           <Sparkles size={24} className="text-[#5243c2]" /> Ask my notes
         </h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">Answers come from your notes with citations. PDF contents are not read yet.</p>
+        <p className="mt-1 text-sm text-[var(--muted)]">Answers come from your notes and PDFs, with citations. Scanned PDFs can’t be read.</p>
+        <div className="mt-2"><AiNotice /></div>
       </div>
 
       <form onSubmit={ask} className="flex gap-2">

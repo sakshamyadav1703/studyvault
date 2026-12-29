@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import RecentSearches from "../components/RecentSearches";
 import { addSearch, read } from "../lib/local";
 import ItemCard from "../components/ItemCard";
+import AiNotice from "../components/AiNotice";
 
 type Item = {
   id: string;
@@ -142,7 +143,7 @@ export default function Library() {
         )}
       </div>
 
-      <p className="text-xs text-[var(--muted)]">AI search sends your item text, including private notes, to Google Gemini.</p>
+      <AiNotice />
       {!q && <RecentSearches onPick={setQ} />}
       {ai && <p className="inline-flex items-center gap-1.5 rounded-full bg-[#5243c2]/10 px-3 py-1 text-xs font-medium text-[#5243c2] dark:text-[#a89fff]"><Sparkles size={12} />Top results by meaning</p>}
       {error && <p className="text-sm text-red-600">{error}</p>}

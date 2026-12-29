@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import AiNotice from "../components/AiNotice";
 
 export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
   const { user, authenticate } = useAuth();
@@ -57,6 +58,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
       <Link to={mode === "login" ? "/signup" : "/login"} className="text-blue-600">
         {mode === "login" ? "Create a new account" : "Already have an account? Log in"}
       </Link>
+      {mode === "signup" && <AiNotice />}
     </form>
   );
 }
