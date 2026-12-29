@@ -72,12 +72,11 @@ app.use('/api/auth/login',
   }),
 )
 
-// Max 100 sign-ups per hour site-wide
+// Max 20 sign-ups per hour per IP (a college network can share one IP)
 app.use('/api/auth/signup', rateLimit({
   windowMs: 60 * 60 * 1000,
-  limit: 100,
-  keyGenerator: () => 'signup',
-  message: { message: 'Sign-up is temporarily unavailable. Please try again later.' },
+  limit: 20,
+  message: { message: 'Too many sign-ups from your network. Please try again later.' },
 }))
 
 app.use('/api/auth/verify', rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, message: { message: 'Too many attempts.' } }))
@@ -88,12 +87,11 @@ app.use('/api/auth/forgot', rateLimit({
   message: { message: 'Too many requests. Please try again later.' },
 }))
 
-// Max 30 feedback submissions per hour site-wide
+// Max 5 feedback submissions per hour per IP
 app.post('/api/feedback', rateLimit({
   windowMs: 60 * 60 * 1000,
-  limit: 30,
-  keyGenerator: () => 'feedback',
-  message: { message: 'Too much feedback right now. Please try later.' },
+  limit: 5,
+  message: { message: 'Too much feedback from your network. Please try later.' },
 }))
 app.use('/api/feedback', feedbackRoutes)
 app.use('/api/admin', adminRoutes)
