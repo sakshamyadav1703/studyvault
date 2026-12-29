@@ -25,6 +25,7 @@ const createSchema = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('link'), linkUrl }),
 ])
 const updateSchema = z.object({
+  folderId: z.uuid().nullable().optional(), // null takes the item out of its folder
   title: title.optional(),
   description: description.optional(),
   content: content.optional(),
@@ -152,8 +153,10 @@ router.patch('/:id', async (req, res) => {
        description = COALESCE($2::text, description),
        content = CASE WHEN type = 'note' THEN COALESCE($3::text, content) END,
        link_url = CASE WHEN type = 'link' THEN COALESCE($4::text, link_url) END,
-       visibility = COALESCE($5::text, visibility)
+       visibility = COALESCE($5::text, visibility),
+       folder_id = CASE WHEN $8::boolean THEN $9::uuid ELSE folder_id END
      WHERE id = $6 AND owner_id = $7
+       AND ($9::uuid IS NULL OR EXISTS (SELECT 1 FROM folders WHERE id = $9::uuid AND owner_id = $7))
      RETURNING ${COLUMNS}`,
     [
       changes.title ?? null,
@@ -163,9 +166,11 @@ router.patch('/:id', async (req, res) => {
       changes.visibility ?? null,
       id.data,
       res.locals.userId,
+      changes.folderId !== undefined,
+      changes.folderId ?? null,
     ],
   )
-  if (!result.rows[0]) return res.status(404).json({ message: 'Item not found' })
+  if (!result.rows[0]) return res.status(404).json({ message: 'Item or folder not found' })
   res.json({ item: result.rows[0] })
 })
 

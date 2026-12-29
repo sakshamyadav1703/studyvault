@@ -11,6 +11,8 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
   const [expanded, setExpanded] = useState(false);
   const [file, setFile] = useState<{ url: string; type: string } | null>(null);
   const [error, setError] = useState("");
+  const [folders, setFolders] = useState<{ id: string; name: string }[]>([]);
+  const canMove = Boolean(onSaved) && item.folder_id !== undefined;
   const btn = `rounded-xl border bg-[var(--bg)] ${expanded ? "p-1.5" : "p-2"}`;
 
   useEffect(() => {
@@ -36,6 +38,20 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
       .catch((e) => setError(e.message));
     return () => { closed = true; URL.revokeObjectURL(url); };
   }, [item.id, item.type]);
+
+  useEffect(() => {
+    if (canMove) api("/folders/all").then((d) => setFolders(d.folders)).catch((e) => setError(e.message));
+  }, [canMove]);
+
+  async function move(folderId: string) {
+    try {
+      await api(`/items/${item.id}`, { method: "PATCH", body: JSON.stringify({ folderId: folderId || null }) });
+      setError("");
+      onSaved?.();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
 
   async function download() {
     try {
@@ -108,6 +124,15 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
         </div>
         {!expanded && <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-[var(--card)] px-6 py-3.5">
           <span className="text-xs text-[var(--muted)]">Press <kbd className="rounded border px-1.5 py-0.5">Esc</kbd> to close</span>
+          {canMove && (
+            <label className="flex items-center gap-2 text-sm">
+              Move to
+              <select value={item.folder_id ?? ""} onChange={(e) => move(e.target.value)} className="max-w-[14rem] rounded-xl border bg-[var(--bg)] px-3 py-2 text-sm">
+                <option value="">No folder</option>
+                {folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
+            </label>
+          )}
           {item.type === "link" && <a href={item.link_url ?? "#"} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm">Open link<ExternalLink size={16} /></a>}
           {item.type === "file" && <button onClick={download} className="inline-flex items-center gap-1.5 rounded-full bg-[#5243c2] px-4 py-2 text-sm text-white"><Download size={16} />Download</button>}
         </div>}
