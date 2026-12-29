@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ArrowLeft, BookOpen, ChevronRight, Eye, FileText, Folder, FolderPlus, Globe, Link2, Lock, Pin, Trash2 } from "lucide-react";
 import ItemModal from "../components/ItemModal";
 import { all, api } from "../lib/api";
 import { addRecent, forget, isPinned, togglePin, type Item } from "../lib/local";
 
-type Row = Item & { created_at: string };
+type Row = { star_count: number } & Item & { created_at: string };
 import type { Dir } from "../components/folder/shared";
 
 import { card, date, primary, Toggle } from "../components/folder/shared";
@@ -23,6 +23,7 @@ export default function FolderPage() {
 function FolderView({ id }: { id: string }) {
   const { state } = useLocation();
   const [items, setItems] = useState<Row[]>([]);
+  const [byStars, setByStars] = useState(false);
   const [folders, setFolders] = useState<Dir[]>([]);
   const [newFolder, setNewFolder] = useState("");
   const [filter, setFilter] = useState<"all" | "note" | "file" | "link">("all");
@@ -83,7 +84,8 @@ function FolderView({ id }: { id: string }) {
     if (window.confirm(`Delete "${f.name}" and everything inside it?`)) run(() => api(`/folders/${f.id}`, { method: "DELETE" }));
   }
 
-  const shown = items.filter((i) => filter === "all" || i.type === filter).sort((a, b) => Number(isPinned(b.id)) - Number(isPinned(a.id)));
+  const shown = items.filter((i) => filter === "all" || i.type === filter).sort((a, b) => Number(isPinned(b.id)) - Number(isPinned(a.id)) || (byStars ? b.star_count - a.star_count : 0));
+  const pinnedCount = shown.filter((i) => isPinned(i.id)).length;
   const current = items.find((i) => i.id === open);
   const name = info?.name ?? state?.name ?? "Folder";
 
@@ -138,21 +140,24 @@ function FolderView({ id }: { id: string }) {
                 <h2 className="font-serif text-xl">Study Materials</h2>
                 <p className="text-xs text-[var(--muted)]">Click any item to open the preview</p>
               </div>
+              <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={byStars} onChange={(e) => setByStars(e.target.checked)} />Most stars first</label>
               <Toggle options={["all", "note", "file", "link"] as const} value={filter} onPick={setFilter} />
             </div>
             {shown.length === 0 && <p className="py-6 text-center text-sm text-[var(--muted)]">Nothing here yet.</p>}
             <div className="divide-y">
-              {shown.map((i) => {
+              {shown.map((i, n) => {
                 const Icon = icons[i.type];
                 const pinned = isPinned(i.id);
                 const show = () => { setOpen(i.id); addRecent(i); };
                 return (
-                  <div key={i.id} className="flex flex-col gap-2.5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                  <Fragment key={i.id}>
+                  {pinnedCount > 0 && (n === 0 || n === pinnedCount) && <h3 className="pt-4 pb-1 text-xs font-bold uppercase tracking-wide text-[var(--muted)]">{n === 0 ? "Pinned" : "Other items"}</h3>}
+                  <div className="flex flex-col gap-2.5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                     <button onClick={show} className="group flex min-w-0 flex-1 items-center gap-3 text-left">
                       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border bg-[var(--bg)] text-[#5243c2]"><Icon size={16} /></span>
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium group-hover:text-[#5243c2]">{i.title}</span>
-                        <span className="text-xs uppercase text-[var(--muted)]">{i.type} • {date(i.created_at)}</span>
+                        <span className="text-xs uppercase text-[var(--muted)]">{i.type} • {date(i.created_at)} • ★ {i.star_count}</span>
                         {i.description && <span className="block truncate text-xs text-[var(--muted)]">{i.description}</span>}
                         {!!i.tags?.length && <span className="block truncate text-xs text-[#5243c2]">{i.tags.map((t) => "#" + t).join(" ")}</span>}
                       </span>
@@ -166,6 +171,7 @@ function FolderView({ id }: { id: string }) {
                       <button onClick={() => remove(i)} aria-label={`Delete ${i.title}`} className="rounded-xl p-2 text-[var(--muted)] hover:text-rose-600"><Trash2 size={16} /></button>
                     </div>
                   </div>
+                  </Fragment>
                 );
               })}
             </div>

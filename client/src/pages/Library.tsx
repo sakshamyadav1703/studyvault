@@ -16,6 +16,7 @@ type Item = {
   visibility: "private" | "public";
   folder_id: string;
   folder_name: string;
+  star_count: number;
   tags: string[];
 };
 
@@ -38,6 +39,7 @@ export default function Library() {
   const [tag, setTag] = useState("all");
   const [vis, setVis] = useState("all");
   const [version, setVersion] = useState(0);
+  const [sort, setSort] = useState("default");
 
   useEffect(() => {
     let ignore = false; // Prevent stale responses from overwriting newer ones
@@ -59,6 +61,7 @@ export default function Library() {
   }, [q, ai, version]);
 
   const shown = items.filter((i) => (type === "all" || i.kind === type) && (vis === "all" || i.visibility === vis) && (tag === "all" || i.tags.includes(tag)));
+  if (sort === "stars") shown.sort((a, b) => (b.star_count ?? 0) - (a.star_count ?? 0));
   const tags = [...new Set([...items.flatMap((i) => i.tags), ...(tag === "all" ? [] : [tag])])].sort();
   const select = "w-full rounded-xl border bg-[var(--card)] px-3 py-2.5 text-sm md:w-auto";
 
@@ -127,6 +130,9 @@ export default function Library() {
 
       {/* Compact 2-col filters on mobile */}
       <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
+        <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)} className={select}>
+          <option value="default">Default order</option><option value="stars">Most stars</option>
+        </select>
         <select aria-label="Tag" value={tag} onChange={(e) => setTag(e.target.value)} className={select}>
           <option value="all">All tags</option>{tags.map((t) => <option key={t} value={t}>#{t}</option>)}
         </select>

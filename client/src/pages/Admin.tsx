@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import AdminNewFolder from "../components/AdminNewFolder";
 import { ArrowLeft, Plus, RefreshCw, Search, Shield, X } from "lucide-react";
 import { api } from "../lib/api";
 
@@ -230,6 +231,8 @@ export default function Admin() {
           </div>
         ))}
       </div>
+
+      <AdminNewFolder />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex max-w-full flex-nowrap gap-2 overflow-x-auto pb-1">
