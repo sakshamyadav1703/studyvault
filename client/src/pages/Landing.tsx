@@ -203,7 +203,7 @@ export default function Landing() {
             <div>
               <h3 className="font-serif text-xl font-semibold text-slate-900 dark:text-white">Find your next aha</h3>
               <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                Search your own library or public community notes instantly by title or meaning, with a ⌘K shortcut.
+                Search your library and public community notes by keyword with ⌘K, or search your own library by meaning with AI.
               </p>
             </div>
           </div>
