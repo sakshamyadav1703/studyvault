@@ -1,7 +1,7 @@
 export type Item = { folder_id?: string | null;
   id: string; type: "note" | "link" | "file"; title: string;
   description?: string | null; content?: string | null; link_url?: string | null;
-  visibility?: "private" | "public"; star_count?: number; owner_name?: string; tags?: string[];
+  visibility?: "private" | "public"; star_count?: number; owner_name?: string; mine?: boolean; tags?: string[];
 };
 // Pinned and recent are saved in this browser only
 // Key by userId so pinned items persist across logins

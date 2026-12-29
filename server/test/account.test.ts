@@ -38,3 +38,11 @@ test('a user can delete their own account, only with the right email', async () 
   assert.equal((await api('DELETE', '/api/profile', token, { email: 'leaving@example.com' })).status, 204)
   assert.equal((await api('GET', '/api/auth/me', token)).status, 401)
 })
+
+test('public search marks your own items', async () => {
+  const token = await signup('owns@example.com')
+  await api('POST', '/api/items', token, { type: 'note', title: 'ownedmarker', content: 'x', visibility: 'public' })
+  const mine = async (t?: string) => (await api('GET', '/api/search?q=ownedmarker', t)).body.items[0].mine
+  assert.equal(await mine(token), true)
+  assert.equal(await mine(), false)
+})

@@ -14,6 +14,8 @@ export default function ItemCard({ item, onStar, starred, compact, onChange }: {
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(() => isPinned(item.id));
   const [Icon, color] = look[item.type];
+  // a saved copy of a public item (it has an owner name) is only editable if it is yours
+  const canManage = Boolean(onChange) && (!item.owner_name || item.mine === true);
 
   async function manage(remove: boolean) {
     const next = item.visibility === "public" ? "private" : "public";
@@ -29,9 +31,9 @@ export default function ItemCard({ item, onStar, starred, compact, onChange }: {
   }
 
   const modal = open && (
-    <ItemModal onSaved={onChange} item={item} onClose={() => setOpen(false)} pinned={pinned}
+    <ItemModal onSaved={canManage ? onChange : undefined} item={item} onClose={() => setOpen(false)} pinned={pinned}
       onTogglePin={() => { setPinned(togglePin(item)); onChange?.(); }}
-      onToggleVisibility={onChange ? () => manage(false) : undefined} />
+      onToggleVisibility={canManage ? () => manage(false) : undefined} />
   );
 
   if (compact) return (
@@ -77,7 +79,7 @@ export default function ItemCard({ item, onStar, starred, compact, onChange }: {
           className={`rounded-lg p-1.5 ${pinned ? "bg-[#5243c2]/10 text-[#5243c2]" : "text-slate-400"}`}>
           <Pin size={14} />
         </button>
-        {onChange && (
+        {canManage && (
           <>
             <button onClick={() => manage(false)} aria-label={item.visibility === "public" ? "Make private" : "Make public"} className="rounded-lg p-1.5 text-slate-400">
               {item.visibility === "public" ? <Lock size={14} /> : <Globe size={14} />}

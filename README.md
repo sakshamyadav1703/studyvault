@@ -7,6 +7,8 @@ Store study notes, links and files in folders, share the ones you choose, and as
 ## Features
 - Nested folders for notes, links, PDFs and images
 - Private by default, with optional public sharing and stars
+- Upload several files at once; edit titles, descriptions and tags later
+- Report public items; delete your own account
 - Keyword search across your library and the community
 - AI search by meaning in your own library
 - "Ask my notes": answers from your notes and PDFs, with citations
@@ -49,4 +51,10 @@ Use an empty database whose name ends in `_test`:
 
 ```bash
 cd server && TEST_DATABASE_URL="postgresql://user:pass@localhost:5432/studyvault_test" npm test
+```
+
+Client tests need no database:
+
+```bash
+cd client && npm test
 ```

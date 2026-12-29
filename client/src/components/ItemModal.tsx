@@ -143,7 +143,7 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
         </div>
         {!expanded && <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-[var(--card)] px-6 py-3.5">
           <span className="hidden text-xs text-[var(--muted)] sm:inline">Press <kbd className="rounded border px-1.5 py-0.5">Esc</kbd> to close</span>
-          {!onSaved && item.owner_name && localStorage.getItem("token") && (
+          {!onSaved && item.owner_name && !item.mine && localStorage.getItem("token") && (
             <button onClick={report} className="text-sm text-[var(--muted)] underline">Report</button>
           )}
           {canMove && (

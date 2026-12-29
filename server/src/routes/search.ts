@@ -38,7 +38,7 @@ router.get('/', async (req, res) => {
        SELECT i.id FROM named n JOIN items i ON i.folder_id = n.id
      )
      SELECT i.id, i.type, i.title, i.description, i.content, i.link_url,
-            i.star_count, i.created_at, u.name AS owner_name,
+            i.star_count, i.created_at, u.name AS owner_name, COALESCE(i.owner_id = $5::uuid, false) AS mine,
             EXISTS (SELECT 1 FROM stars s WHERE s.item_id = i.id AND s.user_id = $5::uuid) AS starred
      FROM items i
      JOIN users u ON u.id = i.owner_id

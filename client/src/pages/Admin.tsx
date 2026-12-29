@@ -64,7 +64,7 @@ export default function Admin() {
   const [newContent, setNewContent] = useState("");
   const [newLinkUrl, setNewLinkUrl] = useState("");
   const [newFolderId, setNewFolderId] = useState("");
-  const [newFile, setNewFile] = useState<File | null>(null);
+  const [newFiles, setNewFiles] = useState<File[]>([]);
 
   async function load(targetPage = page) {
     setLoading(true);
@@ -126,7 +126,7 @@ export default function Admin() {
     setNewContent("");
     setNewLinkUrl("");
     setNewFolderId("");
-    setNewFile(null);
+    setNewFiles([]);
   }
 
   async function handleAddItem(e: FormEvent) {
@@ -151,12 +151,24 @@ export default function Admin() {
           };
     try {
       if (newType === "file") {
-        const form = new FormData();
-        form.append("title", newTitle.trim());
-        if (newDesc.trim()) form.append("description", newDesc.trim());
-        if (newFolderId) form.append("folderId", newFolderId);
-        form.append("file", newFile!);
-        await api("/admin/files", { method: "POST", body: form });
+        // one at a time, so one bad file does not stop the others
+        const failed: File[] = [];
+        let reason = "";
+        for (const file of newFiles) {
+          const form = new FormData();
+          form.append("title", newFiles.length === 1 ? newTitle.trim() : "");
+          if (newDesc.trim()) form.append("description", newDesc.trim());
+          if (newFolderId) form.append("folderId", newFolderId);
+          form.append("file", file);
+          try { await api("/admin/files", { method: "POST", body: form }); }
+          catch (err) { failed.push(file); reason = (err as Error).message; }
+        }
+        if (failed.length) {
+          setNewFiles(failed); // saving again retries only these
+          await load();
+          setError(`Not uploaded: ${failed.map((f) => f.name).join(", ")} (${reason})`);
+          return;
+        }
       } else {
         await api("/admin/items", { method: "POST", body: JSON.stringify(payload) });
       }
@@ -544,7 +556,7 @@ export default function Admin() {
             <div className="space-y-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Title</label>
-                <input required={newType !== "file"} maxLength={150} value={newTitle} onChange={(e) => setNewTitle(e.target.value)} className={inputCls} placeholder="e.g., DBMS Cheat Sheet" />
+                <input required={newType !== "file"} disabled={newType === "file" && newFiles.length > 1} maxLength={150} value={newTitle} onChange={(e) => setNewTitle(e.target.value)} className={inputCls} placeholder="e.g., DBMS Cheat Sheet" />
               </div>
 
               <div>
@@ -554,8 +566,10 @@ export default function Admin() {
 
               {newType === "file" ? (
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-[var(--muted)]">File (any type, max 10 MB)</label>
-                  <input required type="file" onChange={(e) => setNewFile(e.target.files?.[0] ?? null)} className={inputCls} />
+                  <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Files (any type, up to 10, max 10 MB each)</label>
+                  <input required={!newFiles.length} type="file" multiple onChange={(e) => setNewFiles(Array.from(e.target.files ?? []).slice(0, 10))} className={inputCls} />
+                  {newFiles.length > 0 && <p className="mt-1 break-all text-xs text-[var(--muted)]">Selected: {newFiles.map((f) => f.name).join(", ")}</p>}
+                  {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
                 </div>
               ) : newType === "note" ? (
                 <div>

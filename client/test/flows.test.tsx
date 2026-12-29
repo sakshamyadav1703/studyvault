@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import AuthPage from "../src/pages/AuthPage";
 import NewItem from "../src/components/NewItem";
 import ItemModal from "../src/components/ItemModal";
+import ItemCard from "../src/components/ItemCard";
 
 const auth = vi.hoisted(() => vi.fn());
 vi.mock("../src/context/AuthContext", () => ({ useAuth: () => ({ user: null, authenticate: auth }) }));
@@ -40,4 +41,12 @@ test("the visibility button calls the toggle", () => {
   render(<ItemModal item={{ id: "1", type: "note", title: "n", visibility: "private" }} onClose={() => {}} pinned={false} onTogglePin={() => {}} onToggleVisibility={toggle} />);
   fireEvent.click(screen.getByRole("button", { name: "Private" }));
   expect(toggle).toHaveBeenCalled();
+});
+
+test("another person's saved public item has no owner buttons", () => {
+  const storage = { getItem: () => null, setItem: () => {} };
+  vi.stubGlobal("localStorage", storage);
+  render(<ItemCard item={{ id: "2", type: "note", title: "theirs", owner_name: "Someone" }} onChange={() => {}} />);
+  expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+  vi.unstubAllGlobals();
 });
