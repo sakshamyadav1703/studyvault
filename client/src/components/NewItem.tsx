@@ -11,6 +11,7 @@ export default function NewItem({ kind, onClose, onSaved }: { kind: Kind; onClos
   const [choice, setPublic] = useState<boolean>();
   const isPublic = choice ?? folders.find((f) => f.id === folderId)?.visibility === "public";
   const [busy, setBusy] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -23,23 +24,43 @@ export default function NewItem({ kind, onClose, onSaved }: { kind: Kind; onClos
     const get = (k: string) => String(form.get(k) ?? "").trim();
     const tags = get("tags").split(",").map((t) => t.trim()).filter(Boolean).slice(0, 8);
     const visibility = isPublic ? "public" : "private";
+    if (kind === "file" && !files.length) return setError("Choose at least one file.");
+    // Item is already saved; don't re-submit if saving tags fails
+    const saveTags = async (id: string) => {
+      if (tags.length) await api(`/items/${id}/tags`, { method: "PUT", body: JSON.stringify({ tags }) }).catch((err) => window.alert(`Saved, but tags failed: ${err.message}`));
+    };
     setBusy(true);
     setError("");
     try {
       if (kind === "folder") {
         await api("/folders", { method: "POST", body: JSON.stringify({ name: get("title") }) });
       } else {
-        let data;
         if (kind === "file") {
-          form.delete("tags");
-          form.set("visibility", visibility);
-          data = await api("/files", { method: "POST", body: form });
+          // one at a time, so one bad file does not stop the others
+          const failed: File[] = [];
+          let reason = "";
+          for (const file of files) {
+            const body = new FormData();
+            body.set("title", files.length === 1 ? get("title") : ""); // blank: the server uses the file name
+            body.set("description", get("description"));
+            body.set("folderId", get("folderId"));
+            body.set("visibility", visibility);
+            body.set("file", file);
+            try { await saveTags((await api("/files", { method: "POST", body })).item.id); }
+            catch (err) { failed.push(file); reason = (err as Error).message; }
+          }
+          if (failed.length) {
+            setFiles(failed); // Save again retries only these
+            setError(`Not uploaded: ${failed.map((f) => f.name).join(", ")} (${reason})`);
+            setBusy(false);
+            onSaved();
+            return;
+          }
         } else {
           const extra = kind === "note" ? { content: get("content") } : { linkUrl: get("linkUrl") };
-          data = await api("/items", { method: "POST", body: JSON.stringify({ type: kind, folderId: get("folderId") || undefined, title: get("title"), description: get("description"), visibility, ...extra }) });
+          const data = await api("/items", { method: "POST", body: JSON.stringify({ type: kind, folderId: get("folderId") || undefined, title: get("title"), description: get("description"), visibility, ...extra }) });
+          await saveTags(data.item.id);
         }
-        // Item is already saved; don't re-submit if saving tags fails
-        if (tags.length) await api(`/items/${data.item.id}/tags`, { method: "PUT", body: JSON.stringify({ tags }) }).catch((err) => window.alert(`Saved, but tags failed: ${err.message}`));
       }
       onSaved();
       onClose();
@@ -57,7 +78,7 @@ export default function NewItem({ kind, onClose, onSaved }: { kind: Kind; onClos
           <h3 className="text-xl font-semibold">{names[kind]}</h3>
           <button type="button" onClick={onClose} aria-label="Close"><X size={20} /></button>
         </div>
-        <input name="title" autoFocus required={kind !== "file"} maxLength={kind === "folder" ? 100 : 150} placeholder={kind === "folder" ? "Folder name" : kind === "file" ? "Title (blank = file name)" : "Title"} className={input} />
+        <input name="title" disabled={files.length > 1} autoFocus required={kind !== "file"} maxLength={kind === "folder" ? 100 : 150} placeholder={kind === "folder" ? "Folder name" : kind === "file" ? files.length > 1 ? "Each file uses its own name" : "Title (blank = file name)" : "Title"} className={input} />
         {kind !== "folder" && (
           <>
             <select name="folderId" aria-label="Folder" className={input} value={folderId} onChange={(e) => setFolderId(e.target.value)}>
@@ -67,7 +88,17 @@ export default function NewItem({ kind, onClose, onSaved }: { kind: Kind; onClos
             <input name="description" maxLength={500} placeholder="Short description (optional)" className={input} />
             {kind === "note" && <textarea name="content" required maxLength={20000} rows={5} placeholder="Write your note…" className={input} />}
             {kind === "link" && <input name="linkUrl" type="url" required placeholder="https://…" className={input} />}
-            {kind === "file" && <input name="file" type="file" required accept=".pdf,.png,.jpg,.jpeg" />}
+            {kind === "file" && (
+              <div>
+                <input type="file" multiple aria-label="Files" accept=".pdf,.png,.jpg,.jpeg" onChange={(e) => {
+                  const picked = Array.from(e.target.files ?? []);
+                  const ok = picked.filter((f) => f.size <= 10 * 1024 * 1024);
+                  setError(ok.length < picked.length ? "Files over 10 MB were skipped." : ok.length > 10 ? "Only the first 10 files were added." : "");
+                  setFiles(ok.slice(0, 10));
+                }} />
+                <p className="mt-1 break-all text-xs text-[var(--muted)]">{files.length ? `Selected: ${files.map((f) => f.name).join(", ")}` : "Up to 10 files, 10 MB each"}</p>
+              </div>
+            )}
             <input name="tags" maxLength={200} placeholder="Tags: exam-prep, dbms" className={input} />
             <button type="button" onClick={() => setPublic(!isPublic)} className="text-sm text-[#5243c2]">
               {isPublic ? "Public · switch to private" : "Private · switch to public"}
