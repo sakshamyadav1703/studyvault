@@ -120,7 +120,10 @@ router.get('/:id/view', optionalAuth, async (req, res) => {
 
   const types: Record<string, string> = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg' }
   res.type(types[publicId.split('.').pop()!] ?? 'application/octet-stream')
-  res.set('Cache-Control', 'private, no-store')
+  // the browser may reuse a preview for an hour, to save Cloudinary bandwidth.
+  // Vary keeps one login's copy from being served to another, or to a guest
+  res.set('Cache-Control', 'private, max-age=3600')
+  res.vary('Authorization')
   if (!file.body) return res.status(502).json({ message: 'Could not load file' })
   const stream = Readable.fromWeb(file.body as WebReadableStream)
   stream.on('error', (err) => {
