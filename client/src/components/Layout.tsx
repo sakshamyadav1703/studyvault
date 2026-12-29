@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ArrowRight, BookOpen, Compass, Home, Library, LogOut, Moon, Search, Sparkles, Sun, User } from "lucide-react";
 import QuickSearch from "./QuickSearch";
 import FeedbackButton from "./FeedbackButton";
+import WelcomePopup from "./WelcomePopup";
 import { useAuth } from "../context/AuthContext";
 
 const ROUTES: Record<string, string> = {
@@ -149,6 +150,7 @@ export default function Layout() {
       )}
 
       <FeedbackButton />
+      <WelcomePopup />
     </>
   );
 }
