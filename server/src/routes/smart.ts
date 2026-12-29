@@ -2,10 +2,11 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { pool } from '../db'
 import { requireAuth } from '../middleware/auth'
+import { smartLimiter } from '../middleware/limits'
 import { embed } from '../lib/embed'
 
 const router = Router()
-router.use(requireAuth)
+router.use(requireAuth, smartLimiter)
 
 // Include each item's full folder path, e.g. "sem 5 / dbms / unit 1"
 const DOCS = `WITH RECURSIVE paths AS (

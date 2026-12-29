@@ -84,15 +84,6 @@ app.use('/api/auth/forgot', rateLimit({
   message: { message: 'Too many requests. Please try again later.' },
 }))
 
-// Max 10 AI/smart searches per minute per session
-app.use('/api/smart', rateLimit({
-  windowMs: 60 * 1000,
-  limit: 10,
-  skip: (req) => req.query.mode !== 'ai',
-  keyGenerator: (req) => req.headers.authorization ?? 'guest',
-  message: { message: 'Too many searches. Please wait a minute.' },
-}))
-
 // Max 30 feedback submissions per hour site-wide
 app.post('/api/feedback', rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -109,8 +100,7 @@ app.use('/api/items', itemRoutes)
 app.use('/api/files', fileRoutes)
 app.use('/api/search', searchRoutes)
 app.use('/api/smart', smartRoutes)
-app.use('/api/ask', rateLimit({ windowMs: 60 * 1000, limit: 5, keyGenerator: (req) => req.headers.authorization ?? 'guest',
-  message: { message: 'Too many questions. Please wait a minute.' } }), askRoutes)
+app.use('/api/ask', askRoutes)
 // Global error handler: log internally, return clean JSON to client
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err)

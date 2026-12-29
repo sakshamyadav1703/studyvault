@@ -1,10 +1,11 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { requireAuth } from '../middleware/auth'
+import { askLimiter } from '../middleware/limits'
 import { closest } from './smart'
 
 const router = Router()
-router.use(requireAuth)
+router.use(requireAuth, askLimiter)
 
 const MODEL = process.env.GEMINI_CHAT_MODEL ?? 'gemini-3.8-flash'
 
