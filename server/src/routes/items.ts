@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { pool } from '../db'
 import { requireAuth } from '../middleware/auth'
 import { deleteFile } from '../lib/cloudinary'
+import { createLimiter, reportLimiter } from '../middleware/limits'
 
 
 const router = Router()
@@ -43,10 +44,23 @@ const COLUMNS = `id, folder_id, type, title, description, content, link_url,
   visibility, star_count, created_at,
   ARRAY(SELECT t.name FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = items.id ORDER BY t.name) AS tags`
 
-router.post('/', async (req, res) => {
+// files are limited by the storage quota, notes and links by count
+export const ENTRY_LIMIT = 1000
+
+router.post('/', createLimiter, async (req, res) => {
   const body = createSchema.safeParse(req.body)
   if (!body.success) return res.status(400).json({ message: 'Invalid input' })
   const item = body.data
+
+  const { rows: [mine] } = await pool.query(
+    `SELECT count(*)::int AS entries,
+       EXISTS (SELECT 1 FROM users WHERE id = $1 AND email = $2 AND email_verified) AS admin
+     FROM items WHERE owner_id = $1 AND type <> 'file'`,
+    [res.locals.userId, process.env.ADMIN_EMAIL?.trim().toLowerCase() ?? ''],
+  )
+  if (!mine.admin && mine.entries >= ENTRY_LIMIT) {
+    return res.status(413).json({ message: `You can keep up to ${ENTRY_LIMIT} notes and links. Delete some to add more.` })
+  }
 
   const result = await pool.query(
     `INSERT INTO items (owner_id, folder_id, type, title, description, content, link_url, visibility)
@@ -153,7 +167,10 @@ router.patch('/:id', async (req, res) => {
        description = COALESCE($2::text, description),
        content = CASE WHEN type = 'note' THEN COALESCE($3::text, content) END,
        link_url = CASE WHEN type = 'link' THEN COALESCE($4::text, link_url) END,
-       visibility = COALESCE($5::text, visibility),
+       -- moving into a private folder makes the item private
+       visibility = COALESCE($5::text,
+         CASE WHEN EXISTS (SELECT 1 FROM folders WHERE id = $9::uuid AND visibility = 'private') THEN 'private' END,
+         visibility),
        folder_id = CASE WHEN $8::boolean THEN $9::uuid ELSE folder_id END
      WHERE id = $6 AND owner_id = $7
        AND ($9::uuid IS NULL OR EXISTS (SELECT 1 FROM folders WHERE id = $9::uuid AND owner_id = $7))
@@ -186,6 +203,23 @@ router.delete('/:id', async (req, res) => {
   if (!item) return res.status(404).json({ message: 'Item not found' })
   if (item.type === 'file') await deleteFile(item.file_url)
   res.status(204).end()
+})
+
+// Reports land in the admin's feedback list
+router.post('/:id/report', reportLimiter, async (req, res) => {
+  const id = idSchema.safeParse(req.params.id)
+  const body = z.object({ reason: z.string().trim().min(5).max(500) }).safeParse(req.body)
+  if (!id.success || !body.success) return res.status(400).json({ message: 'Write a reason of 5 to 500 characters' })
+
+  const result = await pool.query(
+    `INSERT INTO feedback (message, email)
+     SELECT 'REPORT on "' || i.title || '" (item ' || i.id || '): ' || $3::text, u.email
+     FROM items i JOIN users u ON u.id = $2::uuid
+     WHERE i.id = $1::uuid AND i.visibility = 'public' AND i.owner_id <> $2::uuid`,
+    [id.data, res.locals.userId, body.data.reason],
+  )
+  if (!result.rowCount) return res.status(404).json({ message: 'Item not found' })
+  res.status(201).json({ message: 'Thanks, the report was sent.' })
 })
 
 // Add star: one star per user per item

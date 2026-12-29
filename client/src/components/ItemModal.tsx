@@ -54,6 +54,16 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
     }
   }
 
+  async function report() {
+    const reason = window.prompt("Why are you reporting this? The admin will see your email.")?.trim();
+    if (!reason) return;
+    try {
+      window.alert((await api(`/items/${item.id}/report`, { method: "POST", body: JSON.stringify({ reason }) })).message);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function download() {
     try {
       window.location.assign((await api(`/files/${item.id}`)).url);
@@ -133,6 +143,9 @@ export default function ItemModal({ item, onClose, pinned, onTogglePin, onToggle
         </div>
         {!expanded && <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-[var(--card)] px-6 py-3.5">
           <span className="hidden text-xs text-[var(--muted)] sm:inline">Press <kbd className="rounded border px-1.5 py-0.5">Esc</kbd> to close</span>
+          {!onSaved && item.owner_name && localStorage.getItem("token") && (
+            <button onClick={report} className="text-sm text-[var(--muted)] underline">Report</button>
+          )}
           {canMove && (
             <label className="flex items-center gap-2 text-sm">
               Move to

@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
 import multer from 'multer'
 import { detectType, titleFromName } from './files'
+import { deleteUser } from '../lib/deleteUser'
 import { deleteFile, uploadFile } from '../lib/cloudinary'
 
 const router = Router()
@@ -224,29 +225,8 @@ router.patch('/users/:id', async (req, res) => {
 router.delete('/users/:id', async (req, res) => {
   const id = z.uuid().safeParse(req.params.id)
   if (!id.success || id.data === res.locals.userId) return res.status(400).json({ message: 'You cannot delete this account' })
-  const client = await pool.connect()
-  let fileUrls: string[] = []
-  let deletedEmail = ''
-  try {
-    await client.query('BEGIN')
-    const files = await client.query(`SELECT file_url FROM items WHERE owner_id = $1 AND type = 'file'`, [id.data])
-    fileUrls = files.rows.map((f) => f.file_url)
-    await client.query(
-      `UPDATE items SET star_count = GREATEST(0, star_count - 1) WHERE id IN (SELECT item_id FROM stars WHERE user_id = $1)`, [id.data])
-    const deleted = await client.query('DELETE FROM users WHERE id = $1 RETURNING email', [id.data])
-    if (!deleted.rowCount) {
-      await client.query('ROLLBACK')
-      return res.status(404).json({ message: 'User not found' })
-    }
-    deletedEmail = deleted.rows[0].email
-    await client.query('COMMIT')
-  } catch (err) {
-    await client.query('ROLLBACK')
-    throw err
-  } finally {
-    client.release()
-  }
-  await Promise.allSettled(fileUrls.map((url) => deleteFile(url)))
+  const deletedEmail = await deleteUser(id.data)
+  if (!deletedEmail) return res.status(404).json({ message: 'User not found' })
   await logAdmin(res.locals.userId, 'deleted user', deletedEmail)
   res.status(204).end()
 })

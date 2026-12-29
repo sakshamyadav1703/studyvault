@@ -3,6 +3,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { pool } from '../db'
 import { requireAuth } from '../middleware/auth'
+import { deleteUser } from '../lib/deleteUser'
 
 const router = Router()
 
@@ -38,6 +39,21 @@ router.get('/', requireAuth, async (_req, res) => {
   const used = await pool.query('SELECT coalesce(sum(file_size), 0)::float8 AS used FROM items WHERE owner_id = $1', [id])
   const storage = { used: used.rows[0].used, limit: isAdmin ? null : USER_LIMIT }
   res.json({ profile, isAdmin, storage, items: items.rows, starred: starred.rows.map((i) => ({ ...i, folder: 'Community Library' })), activity: activity.rows })
+})
+
+// the user types their email to confirm
+router.delete('/', requireAuth, async (req, res) => {
+  const id = res.locals.userId
+  const user = await pool.query('SELECT email, email_verified FROM users WHERE id = $1', [id])
+  const { email, email_verified } = user.rows[0]
+  if (String(req.body?.email ?? '').trim().toLowerCase() !== email) {
+    return res.status(400).json({ message: 'The email does not match your account' })
+  }
+  if (email_verified && email === process.env.ADMIN_EMAIL?.trim().toLowerCase()) {
+    return res.status(400).json({ message: 'The admin account cannot be deleted' })
+  }
+  await deleteUser(id)
+  res.status(204).end()
 })
 
 const schema = z.object({

@@ -25,6 +25,7 @@ export async function migrate() {
     item_id UUID NOT NULL REFERENCES items(id) ON DELETE CASCADE,
     n INTEGER NOT NULL, hash TEXT NOT NULL, chunk TEXT NOT NULL,
     embedding vector(768) NOT NULL, PRIMARY KEY (item_id, n))`)
+  await pool.query('DROP TABLE IF EXISTS item_embeddings')
   // items can live outside any folder
   await pool.query('ALTER TABLE items ALTER COLUMN folder_id DROP NOT NULL')
   // bytes per file, for storage quotas (files uploaded before this count as 0)

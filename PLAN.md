@@ -8,7 +8,7 @@ React + Vite + TypeScript + Tailwind | Express + TypeScript | PostgreSQL (pg, ra
 ## Rules
 - Visibility is per item (private/public); a folder toggle applies to its items
 - Backend must check the owner on every private item route
-- Pagination on all lists, validation with Zod, files max 10 MB (PDF/image)
+- Pagination on all lists, validation with Zod, files max 10 MB (PDF/image; the admin can upload any type)
 - One star per user per item
 
 ## Tables

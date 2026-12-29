@@ -15,3 +15,17 @@ export const askLimiter = rateLimit({
   keyGenerator: (_req, res) => res.locals.userId,
   message: { message: 'Too many questions. Please wait a minute.' },
 })
+
+export const createLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  keyGenerator: (_req, res) => res.locals.userId,
+  message: { message: 'You are adding items too fast. Please wait a minute.' },
+})
+
+export const reportLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  keyGenerator: (_req, res) => res.locals.userId,
+  message: { message: 'Too many reports. Please try again later.' },
+})
