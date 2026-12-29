@@ -25,4 +25,13 @@ export async function migrate() {
     item_id UUID NOT NULL REFERENCES items(id) ON DELETE CASCADE,
     n INTEGER NOT NULL, hash TEXT NOT NULL, chunk TEXT NOT NULL,
     embedding vector(768) NOT NULL, PRIMARY KEY (item_id, n))`)
+  // trigram indexes, so partial-word search (ILIKE) does not scan every row
+  await pool.query('CREATE EXTENSION IF NOT EXISTS pg_trgm')
+  for (const column of ['title', 'description', 'content']) {
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_items_${column}_trgm ON items
+      USING GIN (${column} gin_trgm_ops) WHERE visibility = 'public'`)
+  }
+  await pool.query('CREATE INDEX IF NOT EXISTS idx_tags_name_trgm ON tags USING GIN (name gin_trgm_ops)')
+  await pool.query('CREATE INDEX IF NOT EXISTS idx_folders_name_trgm ON folders USING GIN (name gin_trgm_ops)')
+  await pool.query('CREATE INDEX IF NOT EXISTS idx_item_tags_tag ON item_tags(tag_id)')
 }

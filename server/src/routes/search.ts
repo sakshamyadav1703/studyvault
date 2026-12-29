@@ -21,28 +21,28 @@ router.get('/', async (req, res) => {
   } catch { /* guest */ }
   const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%` // Match partial words too
 
+  // Matches are collected with UNION: one OR across tables would stop Postgres using the indexes
   const result = await pool.query(
-    `SELECT i.id, i.type, i.title, i.description, i.content, i.link_url,
+    `WITH RECURSIVE named AS (
+       SELECT id FROM folders WHERE visibility = 'public' AND name ILIKE $2
+       UNION
+       SELECT f.id FROM folders f JOIN named n ON f.parent_id = n.id
+     ), hits AS (
+       SELECT id FROM items
+       WHERE visibility = 'public'
+         AND (title ILIKE $2 OR description ILIKE $2 OR content ILIKE $2
+              OR search @@ websearch_to_tsquery('english', $1))
+       UNION
+       SELECT it.item_id FROM tags t JOIN item_tags it ON it.tag_id = t.id WHERE t.name ILIKE $2
+       UNION
+       SELECT i.id FROM named n JOIN items i ON i.folder_id = n.id
+     )
+     SELECT i.id, i.type, i.title, i.description, i.content, i.link_url,
             i.star_count, i.created_at, u.name AS owner_name,
             EXISTS (SELECT 1 FROM stars s WHERE s.item_id = i.id AND s.user_id = $5::uuid) AS starred
      FROM items i
      JOIN users u ON u.id = i.owner_id
-     WHERE i.visibility = 'public'
-       AND ($1 = ''
-            OR i.title ILIKE $2
-            OR i.description ILIKE $2
-            OR i.content ILIKE $2
-            OR EXISTS (SELECT 1 FROM item_tags it JOIN tags t ON t.id = it.tag_id
-                       WHERE it.item_id = i.id AND t.name ILIKE $2)
-            OR EXISTS (
-              WITH RECURSIVE up AS (
-                SELECT id, parent_id, name, visibility FROM folders WHERE id = i.folder_id
-                UNION ALL
-                SELECT f.id, f.parent_id, f.name, f.visibility FROM folders f JOIN up ON f.id = up.parent_id
-              )
-              SELECT 1 FROM up WHERE up.name ILIKE $2 AND up.visibility = 'public'
-            )
-            OR i.search @@ websearch_to_tsquery('english', $1))
+     WHERE i.visibility = 'public' AND ($1 = '' OR i.id IN (SELECT id FROM hits))
      ORDER BY i.star_count DESC, i.created_at DESC, i.id
      LIMIT $3 OFFSET $4`,
     [q, pattern, limit, (page - 1) * limit, viewer],

@@ -73,3 +73,16 @@ test('making a folder private again hides everything in it, including starred it
   assert.deepEqual(await visibleTo(other), [])
   assert.deepEqual((await api('GET', '/api/profile', other)).body.starred, [])
 })
+
+test('public search matches titles, text, tags and public folder names', async () => {
+  const top = (await api('POST', '/api/folders', owner, { name: 'quokka unit' })).body.folder.id
+  const sub = (await api('POST', '/api/folders', owner, { name: 'inner', parentId: top })).body.folder.id
+  const id = (await api('POST', '/api/items', owner, { type: 'note', folderId: sub, title: 'walrus', content: 'narwhal facts' })).body.item.id
+  await api('PUT', `/api/items/${id}/tags`, owner, { tags: ['axolotl'] })
+  await api('PATCH', `/api/folders/${top}`, owner, { visibility: 'public' })
+
+  for (const q of ['alru', 'rwha', 'xolot', 'quokk', '']) {
+    const res = await api('GET', `/api/search?q=${q}`)
+    assert.ok(res.body.items.some((i: { id: string }) => i.id === id), `query "${q}"`)
+  }
+})
