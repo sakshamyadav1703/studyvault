@@ -1,3 +1,4 @@
+import { USER_LIMIT } from '../lib/quota'
 import { Router } from 'express'
 import { z } from 'zod'
 import { pool } from '../db'
@@ -34,7 +35,9 @@ router.get('/', requireAuth, async (_req, res) => {
   // Hide other users' folder names
   const { email, email_verified, ...profile } = user.rows[0]
   const isAdmin = Boolean(email_verified && email === process.env.ADMIN_EMAIL?.trim().toLowerCase())
-  res.json({ profile, isAdmin, items: items.rows, starred: starred.rows.map((i) => ({ ...i, folder: 'Community Library' })), activity: activity.rows })
+  const used = await pool.query('SELECT coalesce(sum(file_size), 0)::float8 AS used FROM items WHERE owner_id = $1', [id])
+  const storage = { used: used.rows[0].used, limit: isAdmin ? null : USER_LIMIT }
+  res.json({ profile, isAdmin, storage, items: items.rows, starred: starred.rows.map((i) => ({ ...i, folder: 'Community Library' })), activity: activity.rows })
 })
 
 const schema = z.object({

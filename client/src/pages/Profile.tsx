@@ -10,7 +10,7 @@ import { card, dayKey, type Info, type Sheet } from "../components/profile/share
 import { api } from "../lib/api";
 import { getPref } from "../lib/local";
 
-type Data = { isAdmin?: boolean; profile: Info; items: Sheet[]; starred?: Sheet[]; activity?: { day: string; count: number }[] };
+type Data = { storage?: { used: number; limit: number | null }; isAdmin?: boolean; profile: Info; items: Sheet[]; starred?: Sheet[]; activity?: { day: string; count: number }[] };
 
 
 export default function Profile() {
@@ -27,7 +27,8 @@ export default function Profile() {
   useEffect(load, [load]);
 
   if (!data) return <p className="p-8">{error || "Loading…"}</p>;
-  const { profile, items, starred = [], activity = [] } = data;
+  const { profile, items, starred = [], activity = [], storage } = data;
+  const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
   const published = items.filter((i) => i.visibility === "public");
   const counts = new Map(activity.map((a) => [a.day, a.count]));
   let streak = 0;
@@ -80,6 +81,13 @@ export default function Profile() {
           </article>
         ))}
       </div>
+
+      {storage && (
+        <div className={`${card} mt-3.5 space-y-2 p-4`}>
+          <p className="text-sm">File storage: {mb(storage.used)} MB {storage.limit ? `of ${mb(storage.limit)} MB used` : "used (no limit)"}</p>
+          {storage.limit && <progress aria-label="Storage used" className="h-2 w-full accent-[#5243c2]" value={storage.used} max={storage.limit} />}
+        </div>
+      )}
 
       <div className="mt-8 flex gap-1.5 overflow-x-auto border-b pb-2">
         {tabs.map(([id, label, Icon]) => (

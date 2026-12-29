@@ -5,6 +5,7 @@ import { Router } from 'express'
 import multer from 'multer'
 import { z } from 'zod'
 import { pool } from '../db'
+import { quotaError } from '../lib/quota'
 import { requireAuth ,optionalAuth  } from '../middleware/auth'
 import { uploadFile, deleteFile, downloadUrl } from '../lib/cloudinary'
 
@@ -50,20 +51,39 @@ router.post('/', requireAuth,(req, res, next) => {
   ])
   if (folder && !folder.rowCount) return res.status(404).json({ message: 'Folder not found' })
 
+  const userId: string = res.locals.userId
+  const size = req.file.size
+  const full = await quotaError(pool, userId, size)
+  if (full) return res.status(413).json({ message: full })
+
   const publicId = `studyvault/${randomUUID()}.${ext}`
   await uploadFile(req.file.buffer, publicId)
 
+  // checked again under a per-user lock, so parallel uploads cannot go over the limit
+  const db = await pool.connect()
   try {
-    const result = await pool.query(
-      `INSERT INTO items (owner_id, folder_id, type, title, description, file_url, visibility)
-       VALUES ($1, $2, 'file', $3, $4, $5, $6)
+    await db.query('BEGIN')
+    await db.query('SELECT pg_advisory_xact_lock(hashtext($1))', [userId])
+    const nowFull = await quotaError(db, userId, size)
+    if (nowFull) {
+      await db.query('ROLLBACK')
+      await deleteFile(publicId)
+      return res.status(413).json({ message: nowFull })
+    }
+    const result = await db.query(
+      `INSERT INTO items (owner_id, folder_id, type, title, description, file_url, visibility, file_size)
+       VALUES ($1, $2, 'file', $3, $4, $5, $6, $7)
        RETURNING id, folder_id, type, title, description, visibility, created_at`,
-      [res.locals.userId, folderId ?? null, title, description ?? null, publicId, visibility],
+      [userId, folderId ?? null, title, description ?? null, publicId, visibility, size],
     )
+    await db.query('COMMIT')
     res.status(201).json({ item: result.rows[0] })
   } catch (err) {
+    await db.query('ROLLBACK')
     await deleteFile(publicId) // Clean up uploaded file if the DB insert fails
     throw err
+  } finally {
+    db.release()
   }
 })
 

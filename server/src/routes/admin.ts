@@ -173,9 +173,9 @@ router.post('/files', (req, res, next) => {
 
   try {
     const result = await pool.query(
-      `INSERT INTO items (owner_id, folder_id, type, title, description, file_url, visibility)
-       VALUES ($1, $2, 'file', $3, $4, $5, 'public') RETURNING id, title, type, created_at`,
-      [ownerId, folderId, body.data.title, body.data.description || null, publicId],
+      `INSERT INTO items (owner_id, folder_id, type, title, description, file_url, visibility, file_size)
+       VALUES ($1, $2, 'file', $3, $4, $5, 'public', $6) RETURNING id, title, type, created_at`,
+      [ownerId, folderId, body.data.title, body.data.description || null, publicId, req.file.size],
     )
     await logAdmin(ownerId, 'added public file', body.data.title)
     res.status(201).json({ item: result.rows[0] })

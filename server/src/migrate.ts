@@ -27,6 +27,8 @@ export async function migrate() {
     embedding vector(768) NOT NULL, PRIMARY KEY (item_id, n))`)
   // items can live outside any folder
   await pool.query('ALTER TABLE items ALTER COLUMN folder_id DROP NOT NULL')
+  // bytes per file, for storage quotas (files uploaded before this count as 0)
+  await pool.query('ALTER TABLE items ADD COLUMN IF NOT EXISTS file_size INTEGER NOT NULL DEFAULT 0')
   // trigram indexes, so partial-word search (ILIKE) does not scan every row
   await pool.query('CREATE EXTENSION IF NOT EXISTS pg_trgm')
   for (const column of ['title', 'description', 'content']) {
