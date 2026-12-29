@@ -12,14 +12,15 @@ import profileRoutes from './routes/profile'
 import feedbackRoutes from './routes/feedback'
 import adminRoutes from './routes/admin'
 import askRoutes from './routes/ask'
-import { rateLimit } from 'express-rate-limit'
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit'
 
 
 
 dotenv.config()
 
 export const app = express()
-app.set('trust proxy', 1) // Required behind Render / Vercel rewrite proxy so express-rate-limit reads client IPs cleanly
+// Number of proxies in front of the app. IP limits are only right if this is right (check /api/admin/ip)
+app.set('trust proxy', Number(process.env.TRUST_PROXY || 1))
 const normalizeOrigin = (url: string) => url.trim().replace(/\/+$/, '')
 const allowedOrigins = (process.env.CLIENT_URL ?? '')
   .split(',')
@@ -58,15 +59,18 @@ app.get('/health/db', async (_req, res) => {
   }
 })
 
-// Max 10 failed login attempts per email every 15 minutes
-const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  skipSuccessfulRequests: true,
-  keyGenerator: (req) => String(req.body?.email ?? '').trim().toLowerCase(),
-  message: { message: 'Too many attempts. Please try again in 15 minutes.' },
-})
-app.use('/api/auth/login', loginLimiter)
+// Failed logins: 10 per IP + email, so a stranger cannot lock someone out,
+// and 50 per IP, so one machine cannot try many emails
+const loginLimit = { windowMs: 15 * 60 * 1000, skipSuccessfulRequests: true,
+  message: { message: 'Too many attempts. Please try again in 15 minutes.' } }
+app.use('/api/auth/login',
+  rateLimit({ ...loginLimit, limit: 50 }),
+  rateLimit({
+    ...loginLimit,
+    limit: 10,
+    keyGenerator: (req) => `${ipKeyGenerator(req.ip!)}|${String(req.body?.email ?? '').trim().toLowerCase()}`,
+  }),
+)
 
 // Max 100 sign-ups per hour site-wide
 app.use('/api/auth/signup', rateLimit({

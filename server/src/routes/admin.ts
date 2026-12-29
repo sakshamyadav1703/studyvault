@@ -43,6 +43,11 @@ async function logAdmin(adminId: string, action: string, target: string) {
 }
 
 // counts for everyone, titles only for public items: private things stay private
+// shows which address the rate limits see, to check TRUST_PROXY after deploying
+router.get('/ip', (req, res) => {
+  res.json({ ip: req.ip, forwardedFor: req.headers['x-forwarded-for'] ?? null })
+})
+
 router.get('/', async (req, res) => {
   const parsed = pageSchema.safeParse(req.query)
   if (!parsed.success) return res.status(400).json({ message: 'Invalid query' })
