@@ -144,7 +144,7 @@ router.post('/reset', async (req, res) => {
 })
 
 router.get('/me', requireAuth, async (_req, res) => {
-  const result = await pool.query('SELECT id, name, email FROM users WHERE id = $1', [
+  const result = await pool.query('SELECT id, name, email, has_uploaded FROM users WHERE id = $1', [
     res.locals.userId,
   ])
   res.json({ user: result.rows[0] })

@@ -2,26 +2,53 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Globe, Lock, Sparkles, Upload, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { api } from "../lib/api";
 
-const STORAGE_KEY = "studyvault_welcome_seen";
+const SEEN_KEY = "studyvault_welcome_day"; // last day the popup was shown
+const UPLOADED_KEY = "studyvault_uploaded"; // set once someone has uploaded
 const HIDDEN_ROUTES = ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email", "/admin"];
 
 export default function WelcomePopup() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (HIDDEN_ROUTES.includes(pathname)) return;
-    try {
-      if (localStorage.getItem(STORAGE_KEY) === "1") return;
-    } catch {
-      return;
+    if (loading || HIDDEN_ROUTES.includes(pathname)) return;
+    let cancelled = false;
+    let timer: number | undefined;
+
+    async function check() {
+      const today = new Date().toDateString();
+      const uploadedKey = `${UPLOADED_KEY}:${user?.id ?? "guest"}`;
+      if (localStorage.getItem(uploadedKey) === "1") return;
+
+      // ask the server each time, because they may have uploaded since logging in
+      if (user) {
+        const data = await api("/auth/me");
+        if (data.user.has_uploaded) {
+          localStorage.setItem(uploadedKey, "1");
+          localStorage.setItem(`${UPLOADED_KEY}:guest`, "1");
+          if (!cancelled) setOpen(false);
+          return;
+        }
+      }
+
+      if (cancelled || localStorage.getItem(SEEN_KEY) === today) return;
+      timer = window.setTimeout(() => {
+        localStorage.setItem(SEEN_KEY, today);
+        setOpen(true);
+      }, 600);
     }
-    const timer = window.setTimeout(() => setOpen(true), 600);
-    return () => window.clearTimeout(timer);
-  }, [pathname]);
+
+    // if storage or the server is unavailable, stay quiet
+    check().catch(() => {});
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [pathname, user, loading]);
 
   useEffect(() => {
     if (!open) return;
@@ -33,9 +60,6 @@ export default function WelcomePopup() {
   }, [open]);
 
   function dismiss() {
-    try {
-      localStorage.setItem(STORAGE_KEY, "1");
-    } catch { /* ignore storage errors */ }
     setOpen(false);
   }
 

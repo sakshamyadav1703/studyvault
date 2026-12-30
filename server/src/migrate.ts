@@ -39,4 +39,14 @@ export async function migrate() {
   await pool.query('CREATE INDEX IF NOT EXISTS idx_tags_name_trgm ON tags USING GIN (name gin_trgm_ops)')
   await pool.query('CREATE INDEX IF NOT EXISTS idx_folders_name_trgm ON folders USING GIN (name gin_trgm_ops)')
   await pool.query('CREATE INDEX IF NOT EXISTS idx_item_tags_tag ON item_tags(tag_id)')
+  // remembers that a user has uploaded something, even if they delete it later
+  await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS has_uploaded BOOLEAN NOT NULL DEFAULT false')
+  await pool.query(`CREATE OR REPLACE FUNCTION mark_has_uploaded() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      UPDATE users SET has_uploaded = true WHERE id = NEW.owner_id AND NOT has_uploaded;
+      RETURN NEW;
+    END $$`)
+  await pool.query(`CREATE OR REPLACE TRIGGER items_mark_has_uploaded AFTER INSERT ON items
+    FOR EACH ROW EXECUTE FUNCTION mark_has_uploaded()`)
+  await pool.query('UPDATE users SET has_uploaded = true WHERE NOT has_uploaded AND id IN (SELECT owner_id FROM items)')
 }
