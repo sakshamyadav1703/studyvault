@@ -86,14 +86,14 @@ export default function PdfPages({ url }: { url: string }) {
 
   return (
     <div>
+      <div ref={box} />
       {total > 0 && (
-        <div className="pointer-events-none sticky top-0 z-10 flex justify-center py-1">
+        <div className="pointer-events-none sticky bottom-0 z-10 flex justify-center py-1">
           <span className="rounded-full bg-black/70 px-3 py-1 text-xs font-medium text-white">
             Page {page} of {total}
           </span>
         </div>
       )}
-      <div ref={box} />
       {status && <p className="py-3 text-center text-sm text-[var(--muted)]">{status}</p>}
     </div>
   );
